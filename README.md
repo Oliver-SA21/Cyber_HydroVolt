@@ -20,7 +20,7 @@ El proyecto se desarrolla como un **prototipo en un entorno controlado, utilizan
 
 ## Problemática
 
-Las infraestructuras de agua y energía dependen de sistemas de control industrial (**ICS/SCADA**) y dispositivos del Internet de las Cosas (**IoT**) para supervisar procesos físicos.
+Las infraestructuras de agua y energía dependen de sistemas de control industrial y dispositivos del Internet de las Cosas para supervisar procesos físicos.
 
 Sin embargo, los datos de operación y los eventos de seguridad suelen analizarse por separado. Esto puede dificultar la identificación oportuna de fallas, desviaciones y posibles incidentes de ciberseguridad que comprometan la continuidad de servicios esenciales.
 
