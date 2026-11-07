@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import "./Login.css";
 
-function Login() {
+function Login({ onLogin }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -19,45 +19,60 @@ function Login() {
 
   function handleSubmit(event) {
     event.preventDefault();
-    setMessage("Inicio de sesión de demostración: aún no está conectado al servidor.");
+    onLogin();
   }
 
   function handleForgotPassword() {
-    setMessage("La recuperación de contraseña estará disponible cuando conectemos la autenticación.");
+    setMessage(
+      "La recuperación de contraseña estará disponible cuando conectemos la autenticación.",
+    );
   }
 
   return (
     <main className="login-page">
-      <section className="login-presentation" aria-label="Información de Cyber-HydroVolt">
+      <section
+        className="login-presentation"
+        aria-label="Información de Cyber-HydroVolt"
+      >
         <div className="login-presentation-circle" aria-hidden="true" />
         <div className="login-presentation-wave" aria-hidden="true" />
 
         <div className="login-brand">
-          <span className="login-brand-icon" aria-hidden="true"><Zap size={35} fill="currentColor" strokeWidth={1.4} /></span>
+          <span className="login-brand-icon" aria-hidden="true">
+            <Zap size={35} fill="currentColor" strokeWidth={1.4} />
+          </span>
           <span>Cyber-HydroVolt</span>
         </div>
 
         <div className="login-presentation-content">
           <p className="login-eyebrow">CENTRO DE MONITOREO</p>
           <h1>
-            Protege lo que<br />
-            mantiene todo<br />
+            Protege lo que
+            <br />
+            mantiene todo
+            <br />
             <span>en movimiento.</span>
           </h1>
           <p className="login-description">
-            Monitoreo inteligente y ciberprotección<br className="login-desktop-break" /> para infraestructura de agua y energía.
+            Monitoreo inteligente y ciberprotección
+            <br className="login-desktop-break" /> para infraestructura de agua
+            y energía.
           </p>
 
           <div className="login-benefits">
             <div className="login-benefit">
-              <span className="login-benefit-icon" aria-hidden="true"><Check size={26} /></span>
+              <span className="login-benefit-icon" aria-hidden="true">
+                <Check size={26} />
+              </span>
               <div>
                 <strong>Supervisión en tiempo real</strong>
                 <span>Estado de activos y telemetría centralizada</span>
               </div>
             </div>
             <div className="login-benefit">
-              <span className="login-benefit-icon" aria-hidden="true"><ShieldCheck size={27} /></span>
+              <span className="login-benefit-icon" aria-hidden="true">
+                <ShieldCheck size={27} />
+              </span>
               <div>
                 <strong>Detección de anomalías</strong>
                 <span>Alertas para responder oportunamente</span>
@@ -66,7 +81,9 @@ function Login() {
           </div>
         </div>
 
-        <p className="login-presentation-footer">Plataforma de monitoreo · Entorno de simulación</p>
+        <p className="login-presentation-footer">
+          Plataforma de monitoreo · Entorno de simulación
+        </p>
       </section>
 
       <section className="login-access" aria-label="Acceso al sistema">
@@ -77,9 +94,11 @@ function Login() {
           <div className="login-card">
             <p className="login-welcome">BIENVENIDO/A</p>
             <h2>Inicia sesión</h2>
-            <p className="login-subtitle">Ingresa tus credenciales para acceder al sistema.</p>
+            <p className="login-subtitle">
+              Ingresa tus credenciales para acceder al sistema.
+            </p>
 
-            <form onSubmit={handleSubmit} className="login-form">
+            <form noValidate onSubmit={handleSubmit}>
               <label htmlFor="login-email">Correo institucional</label>
               <div className="login-input-wrapper">
                 <Mail size={21} aria-hidden="true" />
@@ -109,7 +128,9 @@ function Login() {
                 <button
                   className="login-show-password"
                   type="button"
-                  aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  aria-label={
+                    showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                  }
                   aria-pressed={showPassword}
                   onClick={() => setShowPassword((current) => !current)}
                 >
@@ -117,7 +138,11 @@ function Login() {
                 </button>
               </div>
 
-              <button className="login-forgot" type="button" onClick={handleForgotPassword}>
+              <button
+                className="login-forgot"
+                type="button"
+                onClick={handleForgotPassword}
+              >
                 ¿Olvidaste tu contraseña?
               </button>
 
@@ -125,15 +150,24 @@ function Login() {
                 <span>Iniciar sesión</span>
                 <ArrowRight size={23} aria-hidden="true" />
               </button>
-              {message && <p className="login-notice" role="status">{message}</p>}
+              {message && (
+                <p className="login-notice" role="status">
+                  {message}
+                </p>
+              )}
             </form>
 
             <div className="login-card-footer">
-              <span className="login-status"><span className="login-status-dot" />Sistema disponible</span>
+              <span className="login-status">
+                <span className="login-status-dot" />
+                Sistema disponible
+              </span>
               <span>Entorno de simulación · Datos de prueba</span>
             </div>
           </div>
-          <p className="login-access-footer">Acceso exclusivo para personal autorizado</p>
+          <p className="login-access-footer">
+            Acceso exclusivo para personal autorizado
+          </p>
         </div>
       </section>
     </main>
