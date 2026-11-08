@@ -5,10 +5,12 @@ import EmbalseConduccion from "./EmbalseConduccion.jsx";
 import Generador from "./Generador.jsx";
 import Turbina from "./Turbina.jsx";
 import Monitoreo from "../monitoreo/Monitoreo.jsx";
+import Ciberseguridad from "../ciberseguridad/Ciberseguridad.jsx";
+import InteligenciaArtificial from "../inteligencia_artificial/InteligenciaArtificial.jsx";
+import CentroAlertas from "../centro_alertas/CentroAlertas.jsx";
+import Reportes from "../reportes/Reportes.jsx";
 
-const powerSamples = [
-  47, 52, 49, 58, 55, 61, 58, 64, 61, 67, 64, 61, 58, 55, 58,
-];
+const powerSamples = [47, 52, 49, 58, 55, 61, 58, 64, 61, 67, 64, 61, 58, 55, 58];
 const alerts = [
   { title: "Temperatura Turbina 1 alta", level: "Alta" },
   { title: "5 accesos fallidos", level: "Media" },
@@ -23,67 +25,24 @@ const components = [
   { name: "Generador 1", status: "Normal" },
   { name: "Generador 2", status: "Normal" },
 ];
-const menuItems = [
-  "Dashboard",
-  "Monitoreo",
-  "Ciberseguridad",
-  "Inteligencia Artificial",
-  "Centro de alertas",
-  "Reportes",
-];
+const menuItems = ["Dashboard", "Monitoreo", "Ciberseguridad", "Inteligencia Artificial", "Centro de alertas", "Reportes"];
 
 function PowerChart() {
-  const left = 12,
-    right = 740,
-    top = 14,
-    bottom = 278;
-  const values = powerSamples
-    .map((value, index) => {
-      const x = left + (index / (powerSamples.length - 1)) * (right - left);
-      const y = bottom - (value / 100) * (bottom - top);
-      return `${x},${y}`;
-    })
-    .join(" ");
+  const left = 12, right = 740, top = 14, bottom = 278;
+  const values = powerSamples.map((value, index) => {
+    const x = left + (index / (powerSamples.length - 1)) * (right - left);
+    const y = bottom - (value / 100) * (bottom - top);
+    return `${x},${y}`;
+  }).join(" ");
   return (
     <div className="ch-chart">
-      <svg
-        viewBox="0 0 760 316"
-        role="img"
-        aria-label="Gráfica de demostración de potencia generada entre las 10 y las 11, en megavatios"
-      >
-        <line
-          x1="12"
-          y1="14"
-          x2="12"
-          y2="278"
-          stroke="#c4c3bd"
-          strokeWidth="1.5"
-        />
-        <line
-          x1="12"
-          y1="278"
-          x2="740"
-          y2="278"
-          stroke="#c4c3bd"
-          strokeWidth="1.5"
-        />
-        <polyline
-          points={values}
-          fill="none"
-          stroke="#60605b"
-          strokeWidth="2.8"
-          strokeLinejoin="round"
-          strokeLinecap="round"
-        />
-        <text x="12" y="315" fill="#92918a" fontSize="17">
-          10:00
-        </text>
-        <text x="375" y="315" textAnchor="middle" fill="#92918a" fontSize="17">
-          10:30
-        </text>
-        <text x="740" y="315" textAnchor="end" fill="#92918a" fontSize="17">
-          11:00
-        </text>
+      <svg viewBox="0 0 760 316" role="img" aria-label="Gráfica de demostración de potencia generada entre las 10 y las 11, en megavatios">
+        <line x1="12" y1="14" x2="12" y2="278" stroke="#c4c3bd" strokeWidth="1.5" />
+        <line x1="12" y1="278" x2="740" y2="278" stroke="#c4c3bd" strokeWidth="1.5" />
+        <polyline points={values} fill="none" stroke="#60605b" strokeWidth="2.8" strokeLinejoin="round" strokeLinecap="round" />
+        <text x="12" y="315" fill="#92918a" fontSize="17">10:00</text>
+        <text x="375" y="315" textAnchor="middle" fill="#92918a" fontSize="17">10:30</text>
+        <text x="740" y="315" textAnchor="end" fill="#92918a" fontSize="17">11:00</text>
       </svg>
     </div>
   );
@@ -207,12 +166,7 @@ export default function Dashboard({ onLogout }) {
         <div className="ch-brand">Cyber-HydroVolt</div>
         <nav className="ch-nav" aria-label="Menú principal">
           {menuItems.map((item) => (
-            <button
-              key={item}
-              type="button"
-              className={`ch-nav-button ${activeSection === item ? "is-active" : ""}`}
-              onClick={() => irMenu(item)}
-            >
+            <button key={item} type="button" className={`ch-nav-button ${activeSection === item ? "is-active" : ""}`} onClick={() => irMenu(item)}>
               {item}
             </button>
           ))}
@@ -220,11 +174,7 @@ export default function Dashboard({ onLogout }) {
         <div className="ch-profile">
           <span>Operador</span>
           <small>Sesión de demostración</small>
-          {onLogout && (
-            <button type="button" onClick={onLogout}>
-              Cerrar sesión
-            </button>
-          )}
+          {onLogout && <button type="button" onClick={onLogout}>Cerrar sesión</button>}
         </div>
       </aside>
       <main className="ch-main">
@@ -232,20 +182,10 @@ export default function Dashboard({ onLogout }) {
           <NivelRiesgo onBack={irDashboard} onNavigate={irMenu} />
         ) : activeSection === "Dashboard" && detalle === "embalse" ? (
           <EmbalseConduccion onBack={irDashboard} />
-        ) : activeSection === "Dashboard" &&
-          (detalle === "turbina1" || detalle === "turbina2") ? (
-          <Turbina
-            numero={detalle === "turbina1" ? 1 : 2}
-            onBack={irDashboard}
-            onNavigate={irMenu}
-            onShowAlerts={() => setAlertasAbiertas(true)}
-          />
-        ) : activeSection === "Dashboard" &&
-          (detalle === "generador1" || detalle === "generador2") ? (
-          <Generador
-            numero={detalle === "generador1" ? 1 : 2}
-            onBack={irDashboard}
-          />
+        ) : activeSection === "Dashboard" && (detalle === "turbina1" || detalle === "turbina2") ? (
+          <Turbina numero={detalle === "turbina1" ? 1 : 2} onBack={irDashboard} onNavigate={irMenu} onShowAlerts={() => setAlertasAbiertas(true)} />
+        ) : activeSection === "Dashboard" && (detalle === "generador1" || detalle === "generador2") ? (
+          <Generador numero={detalle === "generador1" ? 1 : 2} onBack={irDashboard} />
         ) : activeSection === "Dashboard" ? (
           <>
             <header className="ch-header">
@@ -253,119 +193,43 @@ export default function Dashboard({ onLogout }) {
               <p>Central Hidroeléctrica Cyber-HydroVolt</p>
             </header>
             <section className="ch-metrics" aria-label="Indicadores generales">
-              <div className="ch-metric">
-                <div className="ch-metric-label">Potencia total</div>
-                <div className="ch-metric-value">148 MW</div>
-              </div>
-              <div className="ch-metric">
-                <div className="ch-metric-label">Turbinas activas</div>
-                <div className="ch-metric-value">2/2</div>
-              </div>
-              <button
-                type="button"
-                className="ch-metric ch-clickable"
-                onClick={() => setAlertasAbiertas(true)}
-              >
-                <div className="ch-metric-label">Alertas abiertas</div>
-                <div className="ch-metric-value">5</div>
-              </button>
-              <button
-                type="button"
-                className="ch-metric ch-clickable"
-                onClick={() => setDetalle("riesgo")}
-              >
-                <div className="ch-metric-label">Nivel de riesgo</div>
-                <div className="ch-metric-value ch-risk">Medio</div>
-              </button>
+              <div className="ch-metric"><div className="ch-metric-label">Potencia total</div><div className="ch-metric-value">148 MW</div></div>
+              <div className="ch-metric"><div className="ch-metric-label">Turbinas activas</div><div className="ch-metric-value">2/2</div></div>
+              <button type="button" className="ch-metric ch-clickable" onClick={() => setAlertasAbiertas(true)}><div className="ch-metric-label">Alertas abiertas</div><div className="ch-metric-value">5</div></button>
+              <button type="button" className="ch-metric ch-clickable" onClick={() => setDetalle("riesgo")}><div className="ch-metric-label">Nivel de riesgo</div><div className="ch-metric-value ch-risk">Medio</div></button>
             </section>
             <section className="ch-middle" aria-label="Análisis y alertas">
-              <article className="ch-panel">
-                <h2>Potencia generada (MW)</h2>
-                <PowerChart />
-              </article>
-              <article className="ch-panel">
-                <h2>Alertas recientes</h2>
-                <div className="ch-alert-list">
-                  {alerts.map((alert) => (
-                    <div className="ch-alert" key={alert.title}>
-                      <span>{alert.title}</span>
-                      <span className={`ch-badge ${alert.level.toLowerCase()}`}>
-                        {alert.level}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </article>
+              <article className="ch-panel"><h2>Potencia generada (MW)</h2><PowerChart /></article>
+              <article className="ch-panel"><h2>Alertas recientes</h2><div className="ch-alert-list">{alerts.map((alert) => <div className="ch-alert" key={alert.title}><span>{alert.title}</span><span className={`ch-badge ${alert.level.toLowerCase()}`}>{alert.level}</span></div>)}</div></article>
             </section>
             <section className="ch-panel" aria-label="Estado de componentes">
               <h2>Estado de componentes</h2>
-              <div className="ch-components">
-                {components.map((component) => {
-                  const destination = ["Embalse", "Conducción"].includes(
-                    component.name,
-                  )
-                    ? "embalse"
-                    : component.name === "Generador 1"
-                      ? "generador1"
-                      : component.name === "Generador 2"
-                        ? "generador2"
-                        : component.name === "Turbina 1"
-                          ? "turbina1"
-                          : component.name === "Turbina 2"
-                            ? "turbina2"
-                            : null;
-                  const content = (
-                    <>
-                      <span>{component.name}</span>
-                      <span
-                        className={`ch-badge ${component.status.toLowerCase()}`}
-                      >
-                        {component.status}
-                      </span>
-                    </>
-                  );
-                  return destination ? (
-                    <button
-                      type="button"
-                      className="ch-component ch-clickable"
-                      key={component.name}
-                      onClick={() => setDetalle(destination)}
-                    >
-                      {content}
-                    </button>
-                  ) : (
-                    <div className="ch-component" key={component.name}>
-                      {content}
-                    </div>
-                  );
-                })}
-              </div>
-              <p className="ch-footer-note">
-                Sensores en línea: 6/6 · Última actualización hace 2 s
-              </p>
+              <div className="ch-components">{components.map((component) => {
+                const destination = ["Embalse", "Conducción"].includes(component.name) ? "embalse" : component.name === "Generador 1" ? "generador1" : component.name === "Generador 2" ? "generador2" : component.name === "Turbina 1" ? "turbina1" : component.name === "Turbina 2" ? "turbina2" : null;
+                const content = <><span>{component.name}</span><span className={`ch-badge ${component.status.toLowerCase()}`}>{component.status}</span></>;
+                return destination ? <button type="button" className="ch-component ch-clickable" key={component.name} onClick={() => setDetalle(destination)}>{content}</button> : <div className="ch-component" key={component.name}>{content}</div>;
+              })}</div>
+              <p className="ch-footer-note">Sensores en línea: 6/6 · Última actualización hace 2 s</p>
             </section>
           </>
         ) : activeSection === "Monitoreo" ? (
           <Monitoreo onNavigate={irMenu} />
+        ) : activeSection === "Ciberseguridad" ? (
+          <Ciberseguridad onNavigate={irMenu} />
+        ) : activeSection === "Inteligencia Artificial" ? (
+          <InteligenciaArtificial onNavigate={irMenu} />
+        ) : activeSection === "Centro de alertas" ? (
+          <CentroAlertas onNavigate={irMenu} />
+        ) : activeSection === "Reportes" ? (
+          <Reportes onNavigate={irMenu} />
         ) : (
           <>
-            <header className="ch-header">
-              <h1>{activeSection}</h1>
-              <p>Central Hidroeléctrica Cyber-HydroVolt</p>
-            </header>
-            <div className="ch-demo-note">
-              Esta sección se desarrollará en una próxima pantalla del
-              prototipo.
-            </div>
+            <header className="ch-header"><h1>{activeSection}</h1><p>Central Hidroeléctrica Cyber-HydroVolt</p></header>
+            <div className="ch-demo-note">Esta sección se desarrollará en una próxima pantalla del prototipo.</div>
           </>
         )}
       </main>
-      {alertasAbiertas && (
-        <AlertasAbiertas
-          onClose={() => setAlertasAbiertas(false)}
-          onNavigate={irMenu}
-        />
-      )}
+      {alertasAbiertas && <AlertasAbiertas onClose={() => setAlertasAbiertas(false)} onNavigate={irMenu} />}
     </div>
   );
 }
