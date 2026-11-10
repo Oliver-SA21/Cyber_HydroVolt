@@ -1,0 +1,21 @@
+# Modelos de datos propuestos
+
+Todos los identificadores UUID; timestamps `timestamptz` UTC; nombres `snake_case`; claves foráneas explícitas; borrado lógico/retención por decidir. Entidades de diseño, no modelos ORM implementados.
+
+| Entidad | Atributos y restricciones | Relaciones |
+|---|---|---|
+| User | `id UUID PK`, `username varchar(80) unique`, `password_hash text`, `display_name varchar(120)`, `is_active bool`, `created_at`, `updated_at`, `last_login_at?` | N:M Role; autor/audit actor de eventos y reportes |
+| Role | `id UUID PK`, `name varchar(40) unique`, `description?` | N:M User. Nombres propuestos pendientes aprobación. |
+| Device | `id UUID PK`, `code varchar(64)`, `name varchar(120)`, `description?`, `status active|inactive|maintenance`, timestamps | 1:N Sensor; code unique |
+| Sensor | `id UUID PK`, `device_id FK`, `code`, `name`, `measurement_type`, `unit`, `status active|inactive|maintenance`, timestamps | N:1 Device; 1:N Measurement |
+| Measurement | `id UUID PK`, `sensor_id FK`, `observed_at timestamptz`, `received_at timestamptz`, `value double precision finite`, `unit`, `source_id`, `sequence? bigint`, `quality valid|invalid|suspect` | N:1 Sensor; unique `(sensor_id,source_id)` idempotency; indexed `(sensor_id,observed_at)` |
+| Event | `id UUID PK`, `event_type varchar(80)`, `occurred_at`, `recorded_at`, `severity info|low|medium|high|critical`, `description`, `source?`, `device_id? FK`, `metadata jsonb bounded`, `created_by? FK` | N:1 Device/User |
+| Anomaly | `id UUID PK`, `sensor_id FK`, `measurement_id? FK`, `detected_at`, `score double precision`, `detector varchar(80)`, `model_version?`, `status new|reviewed|dismissed`, `explanation?` | Sensor, Measurement; un detector reproducible |
+| Alert | `id UUID PK`, `severity`, `status open|acknowledged|resolved|dismissed`, `title`, `description`, `created_at`, `updated_at`, `source_event_id? FK`, `source_anomaly_id? FK`, `acknowledged_by? FK`, `resolved_by? FK`, `resolution_note?` | Event/Anomaly/User; no overwrite of origin |
+| Report | `id UUID PK`, `report_type`, `status queued|running|completed|failed`, `parameters jsonb`, `created_by FK`, timestamps, `result jsonb?`, `failure_code?` | N:1 User; límites de retención/tamaño por aprobar |
+| Scenario (propuesta) | `id UUID PK`, `name`, `description?`, `configuration jsonb`, `status stopped|running`, timestamps, `started_by? FK` | Simulation state; incluir sólo si RF confirma persistencia/configuración |
+| OutboxMessage (infraestructura) | `id UUID PK`, `event_type`, `aggregate_id UUID`, `payload jsonb`, `created_at`, `published_at?`, `attempts` | Persistencia atómica con entidad origen; retención pendiente |
+
+## Variables y unidades
+
+El README no define instrumentación, variables, unidades ni rangos. No fijar nombres físicos como caudal, nivel o potencia ni umbrales como aprobados. `measurement_type` y `unit` proceden de catálogo de escenario aprobado; validar compatibilidad. Rangos se deben acordar con el integrante de simulación y reflejar en cada Scenario antes de ingerir. Rechazar NaN/Infinity; rango desconocido no equivale a anomalía cibernética.

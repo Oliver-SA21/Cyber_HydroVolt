@@ -1,0 +1,16 @@
+sequenceDiagram
+  participant U as Cliente
+  participant REST as FastAPI REST
+  participant AUTH as Auth compartida
+  participant DB as PostgreSQL
+  participant WS as FastAPI WebSocket
+  U->>REST: POST /api/v1/auth/token
+  REST->>AUTH: Verificar credencial
+  AUTH->>DB: Buscar usuario activo
+  AUTH-->>U: JWT corto (sin secreto expuesto)
+  U->>REST: Bearer JWT
+  REST->>AUTH: Firma, claims, expiración y permiso
+  U->>WS: WSS autenticado
+  WS->>AUTH: Mismo JWT y autorizador
+  AUTH-->>WS: Principal/permisos
+  WS-->>U: Canal permitido o cierre 4401/4403

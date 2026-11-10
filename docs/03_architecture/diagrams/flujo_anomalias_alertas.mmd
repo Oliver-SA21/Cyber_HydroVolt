@@ -1,0 +1,14 @@
+flowchart TD
+  M[Mediciones persistidas] --> P[Preprocesamiento Pandas/NumPy]
+  P --> D[Scikit-learn: score y detector]
+  D --> E{Evaluación y política}
+  E -->|sin hallazgo| R[Registrar resultado según retención aprobada]
+  E -->|candidato| A[Persistir anomalía]
+  A --> C{Regla correlaciona alerta?}
+  C -->|no| O[Outbox tras commit]
+  C -->|sí| AL[Persistir alerta idempotente]
+  AL --> O
+  O --> W[WebSocket con autorización]
+  W --> UI[Dashboard React]
+  UI --> REST[REST consulta/seguimiento]
+  REST --> AL

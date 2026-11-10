@@ -1,0 +1,18 @@
+sequenceDiagram
+  participant SIM as Simulador ficticio
+  participant API as FastAPI
+  participant SVC as Servicio compartido
+  participant DB as PostgreSQL
+  participant AI as Analizador
+  participant OUT as Outbox/publicador
+  participant UI as Dashboard React
+  SIM->>API: Lote de mediciones
+  API->>SVC: Validar contrato y permisos
+  SVC->>DB: Deduplicar y guardar medición + outbox
+  DB-->>SVC: Commit
+  SVC-->>API: Aceptadas/duplicadas/rechazadas
+  API-->>SIM: Resultado HTTP
+  DB-->>AI: Mediciones persistidas
+  AI->>SVC: Resultado de análisis
+  OUT->>UI: Evento autorizado después del commit
+  UI->>API: Consulta REST para historial

@@ -1,0 +1,105 @@
+asyncapi: 3.0.0
+info:
+  title: Cyber-HydroVolt WebSocket Events
+  version: 1.0.0-proposal
+  description: >-
+    Transporte WebSocket de notificaciones persistidas. Comparte autenticación,
+    permisos y servicios con REST. Todos los nombres y permisos son propuestas.
+servers:
+  local:
+    host: localhost:8000
+    pathname: /api/v1/ws
+    protocol: ws
+    description: Desarrollo local exclusivamente simulado
+channels:
+  websocket:
+    address: /api/v1/ws
+    messages:
+      clientCommand: {$ref: '#/components/messages/ClientCommand'}
+      serverEvent: {$ref: '#/components/messages/ServerEvent'}
+operations:
+  receiveClientCommand:
+    action: receive
+    channel: {$ref: '#/channels/websocket'}
+    messages: [{$ref: '#/channels/websocket/messages/clientCommand'}]
+    summary: Recibir subscribe, unsubscribe o ping del cliente
+  sendServerEvent:
+    action: send
+    channel: {$ref: '#/channels/websocket'}
+    messages: [{$ref: '#/channels/websocket/messages/serverEvent'}]
+    summary: Enviar confirmaciones, errores y eventos ya persistidos y autorizados
+components:
+  securitySchemes:
+    jwtCookie:
+      type: httpApiKey
+      name: session
+      in: cookie
+      description: Cookie segura HttpOnly compartida con sesión REST; evitar JWT en query string.
+  messages:
+    ClientCommand:
+      name: ClientCommand
+      title: Comando de suscripción
+      contentType: application/json
+      payload:
+        oneOf:
+          - {$ref: '#/components/schemas/Subscribe'}
+          - {$ref: '#/components/schemas/Unsubscribe'}
+          - {$ref: '#/components/schemas/Ping'}
+    ServerEvent:
+      name: ServerEvent
+      title: Evento del servidor
+      contentType: application/json
+      payload: {$ref: '#/components/schemas/ServerEnvelope'}
+  schemas:
+    Base:
+      type: object
+      required: [type, event_id, timestamp, data]
+      properties:
+        type: {type: string}
+        event_id: {type: string, format: uuid}
+        timestamp: {type: string, format: date-time, description: Instante UTC de emisión}
+        data: {type: object}
+    Subscribe:
+      allOf:
+        - {$ref: '#/components/schemas/Base'}
+        - type: object
+          properties:
+            type: {const: subscribe}
+            data:
+              type: object
+              required: [channel]
+              properties:
+                channel: {type: string, enum: [telemetry, anomalies, alerts, events, simulation]}
+                resource_id: {type: string, format: uuid, description: Recurso autorizado; requerido cuando el canal lo exige}
+    Unsubscribe:
+      allOf:
+        - {$ref: '#/components/schemas/Base'}
+        - type: object
+          properties:
+            type: {const: unsubscribe}
+            data:
+              type: object
+              required: [channel]
+              properties:
+                channel: {type: string, enum: [telemetry, anomalies, alerts, events, simulation]}
+                resource_id: {type: string, format: uuid}
+    Ping:
+      allOf:
+        - {$ref: '#/components/schemas/Base'}
+        - type: object
+          properties:
+            type: {const: ping}
+            data: {type: object, maxProperties: 0}
+    ServerEnvelope:
+      allOf:
+        - {$ref: '#/components/schemas/Base'}
+        - type: object
+          properties:
+            type:
+              type: string
+              enum: [subscription.ack, subscription.removed, pong, telemetry.measurement, anomaly.created, alert.created, alert.updated, event.created, simulation.status, error]
+            data: {type: object}
+  correlationIds:
+    requestEventId:
+      description: event_id del comando cliente al que responde el servidor
+      location: '$message.payload#/event_id'

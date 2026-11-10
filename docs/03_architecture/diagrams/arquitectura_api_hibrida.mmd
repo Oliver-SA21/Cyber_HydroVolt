@@ -1,0 +1,13 @@
+flowchart LR
+  UI[React + Axios / WebSocket] -->|HTTP /api/v1| API[FastAPI + Uvicorn]
+  UI <-->|WSS /api/v1/ws| API
+  SIM[Simulador ficticio Python] -->|servicio de ingestión compartido| SVC[Servicios de dominio]
+  API --> SVC
+  SVC --> VAL[Pydantic + autorización]
+  VAL --> DB[(PostgreSQL / SQLAlchemy / Psycopg 3)]
+  DB --> OUT[Outbox transaccional]
+  OUT --> WS[Publicador WS autorizado]
+  WS --> UI
+  DB --> AI[Pandas + NumPy + Scikit-learn]
+  AI --> SVC
+  MIG[Alembic] --> DB

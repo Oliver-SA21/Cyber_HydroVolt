@@ -1,0 +1,18 @@
+sequenceDiagram
+  participant C as React
+  participant WS as FastAPI WebSocket
+  participant AUTH as JWT/autorizador común
+  participant DB as PostgreSQL
+  participant OB as Outbox
+  C->>WS: Conectar /api/v1/ws (subprotocolo v1)
+  WS->>AUTH: Validar JWT/usuario activo
+  AUTH-->>WS: Principal
+  C->>WS: subscribe(channel, resource_id, event_id)
+  WS->>AUTH: Autorizar recurso
+  AUTH-->>WS: Permitido
+  WS-->>C: subscription.ack
+  DB->>OB: Commit entidad + evento outbox
+  OB->>WS: Publicar después del commit
+  WS-->>C: Evento persistido y autorizado
+  C->>WS: unsubscribe
+  WS-->>C: subscription.removed
