@@ -1,0 +1,11 @@
+{
+  "codigo_sensor": "TEMP-TURB-01",
+  "activo_asociado": "NEC-UG-01",
+  "timestamp": "2026-11-10T14:35:00Z",
+  "lecturas": {
+    "temperatura_grados": 78.5,
+    "vibracion_hz": 120.4,
+    "caudal_m3s": 45.2
+  },
+  "estado_limpieza": "Procesado"
+}

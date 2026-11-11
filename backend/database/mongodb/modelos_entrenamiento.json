@@ -1,0 +1,14 @@
+{
+  "id_modelo": "IA-PRED-FALLAS-V1",
+  "nombre_modelo": "Predictor de Sobrecalentamiento",
+  "tipo_algoritmo": "Random Forest Regressor",
+  "tecnologia_utilizada": "Python, Scikit-Learn, TensorFlow",
+  "justificacion": "Se eligió Random Forest por su alta precisión con series de tiempo no lineales en sensores físicos.",
+  "metricas_rendimiento": {
+    "exactitud_accuracy": 0.95,
+    "precision": 0.92,
+    "f1_score": 0.93
+  },
+  "fecha_despliegue": "2026-11-05T09:00:00Z",
+  "estado": "Activo"
+}

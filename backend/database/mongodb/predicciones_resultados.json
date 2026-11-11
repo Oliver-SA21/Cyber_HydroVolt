@@ -1,0 +1,12 @@
+{
+  "id_prediccion": "PRED-998877",
+  "id_modelo": "IA-PRED-FALLAS-V1",
+  "timestamp_analisis": "2026-11-10T14:36:00Z",
+  "datos_analizados": "TEMP-TURB-01",
+  "resultado_prediccion": {
+    "riesgo_falla": "Alto",
+    "probabilidad": 0.88,
+    "tiempo_estimado_falla_horas": 12
+  },
+  "accion_recomendada": "Disminuir carga nominal de la turbina y programar mantenimiento."
+}
