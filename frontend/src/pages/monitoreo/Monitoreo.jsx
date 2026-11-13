@@ -1,4 +1,9 @@
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import {
+  Activity, Waves, Droplets, Gauge, RotateCw, Thermometer, Zap,
+  Radio, SlidersHorizontal, ChevronRight,
+} from "lucide-react";
+import "./css/Monitoreo.css";
 import EstadoSensores from "./EstadoSensores.jsx";
 import SensorTemperatura from "./SensorTemperatura.jsx";
 import ConfigurarUmbrales from "./ConfigurarUmbrales.jsx";
@@ -19,9 +24,12 @@ const reservoir = [410.9, 411.4, 411.4, 411.9, 411.9, 411.9, 412.4, 411.9, 411.9
 const generator1 = [68, 70, 69, 72, 71, 73, 72, 74, 73, 72, 71, 72];
 const generator2 = [66, 68, 70, 69, 71, 70, 72, 71, 73, 72, 70, 71];
 const TABS = ["Turbina 1", "Turbina 2", "Generadores", "Embalse"];
-const TONE_COLOR = { normal: "#3989e1", alta: "#e64b4b", variable: "#e8a13a" };
+const TONE_COLOR = { normal: "#1a73e0", alta: "#e34445", variable: "#e8a13a" };
+const LINE = "#1265d2";
 
-export function MiniLine({ data, color = "#3989e1" }) {
+/* ---------- Piezas compartidas (las usan los demás archivos de Monitoreo) ---------- */
+
+export function MiniLine({ data, color = LINE }) {
   const min = Math.min(...data) - 2;
   const range = Math.max(...data) - min + 2;
   const points = data
@@ -34,11 +42,42 @@ export function MiniLine({ data, color = "#3989e1" }) {
   );
 }
 
+// Escalas "bonitas" para el eje Y (50, 60, 70… en vez de números raros).
+function pasoBonito(rango) {
+  const raw = rango / 4;
+  const p = 10 ** Math.floor(Math.log10(raw));
+  const f = raw / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+}
+
+// Mide el ancho real del contenedor para dibujar el SVG a escala 1:1.
+// Así los textos ("umbral", "anomalía", horas) conservan su tamaño en cualquier pantalla.
+function useAncho(inicial = 1020) {
+  const ref = useRef(null);
+  const [ancho, setAncho] = useState(inicial);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const medir = () => {
+      const w = Math.round(el.getBoundingClientRect().width);
+      if (w > 0) setAncho((a) => (a === w ? a : w));
+    };
+    medir();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, ancho];
+}
+
 export function Graph({
-  data, min = 0, max = 100, threshold, anomalyIndex, color = "#3989e1",
+  data, min = 0, max = 100, threshold, anomalyIndex, color = LINE,
   compare, label, unit = "", nombre = "Valor", nombreCompare = "Comparación",
 }) {
-  const w = 1020, h = 290, x0 = 12, x1 = 1004, top = 15, bottom = 244;
+  const [boxRef, w] = useAncho();
+  const gid = "mon-fill-" + useId().replace(/:/g, "");
+  const h = 290, x0 = 46, x1 = w - 18, top = 16, bottom = 250;
   const y = (v) => bottom - ((v - min) / (max - min)) * (bottom - top);
   const x = (i, n) => x0 + (i / (n - 1)) * (x1 - x0);
   const pts = (values) => values.map((v, i) => `${x(i, values.length)},${y(v)}`).join(" ");
@@ -53,72 +92,129 @@ export function Graph({
     titulo: hora(i, data.length),
     filas: [
       { nombre, valor: fmt(v), color },
-      ...(compare && compare[i] != null ? [{ nombre: nombreCompare, valor: fmt(compare[i]), color: "#b2b0a9" }] : []),
+      ...(compare && compare[i] != null ? [{ nombre: nombreCompare, valor: fmt(compare[i]), color: "#aab8cc" }] : []),
     ],
   }));
   const isMark = Number.isInteger(anomalyIndex) && anomalyIndex >= 0 && anomalyIndex < data.length;
   const area = `${x0},${bottom} ${pts(data)} ${x1},${bottom}`;
+
+  const paso = pasoBonito(max - min);
+  const ticks = [];
+  for (let t = Math.ceil(min / paso) * paso; t <= max + 1e-9; t += paso) ticks.push(Math.round(t * 100) / 100);
+
   return (
-    <GraficaHover ancho={w} alto={h} puntos={puntos}>
-      <svg className="mon-graph" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label || "Gráfica con datos simulados"}>
-        {[0.25, 0.5, 0.75].map((f) => (
-          <line key={f} x1={x0} x2={x1} y1={bottom - f * (bottom - top)} y2={bottom - f * (bottom - top)} stroke="#ecebe6" strokeWidth="1" />
-        ))}
-        <line x1={x0} x2={x0} y1={top} y2={bottom} stroke="#bcbab4" strokeWidth="1.4" />
-        <line x1={x0} x2={x1} y1={bottom} y2={bottom} stroke="#bcbab4" strokeWidth="1.4" />
-        {threshold != null && threshold >= min && threshold <= max && (
-          <g className="anim-fade">
-            <line x1={x0} x2={x1} y1={y(threshold)} y2={y(threshold)} stroke="#a29f98" strokeDasharray="6 6" strokeWidth="1.4" />
-            <text x="20" y={y(threshold) - 9} fill="#99958e" fontSize="16">umbral</text>
-          </g>
-        )}
-        <polygon className="anim-fade" points={area} fill={color} fillOpacity="0.08" />
-        <polyline className="anim-linea" pathLength={1} points={pts(data)} stroke={color} strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" fill="none" />
-        {compare && (
-          <polyline className="anim-fade" points={pts(compare)} stroke="#b2b0a9" strokeWidth="2.5" strokeDasharray="6 5" strokeLinejoin="round" fill="none" />
-        )}
-        {isMark && (
-          <>
-            <circle className="anim-punto" cx={x(anomalyIndex, data.length)} cy={y(data[anomalyIndex])} r="9" stroke="#ed4444" strokeWidth="3" fill="none" />
-            <text className="anim-fade" x={x(anomalyIndex, data.length) - 16} y={y(data[anomalyIndex]) - 18} fill="#bd3333" textAnchor="end" fontSize="16">anomalía</text>
-          </>
-        )}
-        <text x="12" y="282" fill="#99958e" fontSize="16">10:00</text>
-        <text x="510" y="282" textAnchor="middle" fill="#99958e" fontSize="16">10:30</text>
-        <text x="1004" y="282" textAnchor="end" fill="#99958e" fontSize="16">11:00</text>
-      </svg>
-    </GraficaHover>
+    <div className="mon-graph-box" ref={boxRef}>
+      <GraficaHover ancho={w} alto={h} puntos={puntos}>
+        <svg className="mon-graph" viewBox={`0 0 ${w} ${h}`} width={w} height={h} role="img" aria-label={label || "Gráfica con datos simulados"}>
+          <defs>
+            <linearGradient id={gid} x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stopColor={color} stopOpacity="0.28" />
+              <stop offset="100%" stopColor={color} stopOpacity="0.02" />
+            </linearGradient>
+          </defs>
+          {ticks.map((t) => (
+            <g key={t}>
+              <line x1={x0} x2={x1} y1={y(t)} y2={y(t)} stroke="#d5e4f7" strokeDasharray="4 4" />
+              <text x={x0 - 10} y={y(t) + 4} textAnchor="end" fill="#607695" fontSize="12">{t}</text>
+            </g>
+          ))}
+          <line x1={x0} x2={x1} y1={bottom} y2={bottom} stroke="#b7c9e2" strokeWidth="1.2" />
+          {threshold != null && threshold >= min && threshold <= max && (
+            <g className="anim-fade">
+              <line x1={x0} x2={x1} y1={y(threshold)} y2={y(threshold)} stroke="#e8a13a" strokeDasharray="6 5" strokeWidth="1.5" />
+              <text x={x0 + 8} y={y(threshold) - 7} fill="#a56600" fontSize="12" fontWeight="600">umbral</text>
+            </g>
+          )}
+          <polygon className="anim-fade" points={area} fill={`url(#${gid})`} />
+          <polyline className="anim-linea" pathLength={1} points={pts(data)} stroke={color} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" fill="none" />
+          {compare && (
+            <polyline className="anim-fade" points={pts(compare)} stroke="#aab8cc" strokeWidth="2.5" strokeDasharray="6 5" strokeLinejoin="round" fill="none" />
+          )}
+          {isMark && (
+            <>
+              <circle className="anim-punto" cx={x(anomalyIndex, data.length)} cy={y(data[anomalyIndex])} r="9" stroke="#e34445" strokeWidth="2.5" fill="#ffe4e7" fillOpacity="0.7" />
+              <text className="anim-fade" x={x(anomalyIndex, data.length)} y={y(data[anomalyIndex]) - 18} fill="#c83239" textAnchor="middle" fontSize="13" fontWeight="700">anomalía</text>
+            </>
+          )}
+          {[["10:00", 0], ["10:15", 0.25], ["10:30", 0.5], ["10:45", 0.75], ["11:00", 1]].map(([t, f]) => (
+            <text key={t} x={x0 + f * (x1 - x0)} y={bottom + 24} textAnchor="middle" fill="#607695" fontSize="12">{t}</text>
+          ))}
+        </svg>
+      </GraficaHover>
+    </div>
   );
 }
 
 export function Status({ children, tone = "normal" }) {
-  return <span className={`mon-status mon-${tone}`}>{children}</span>;
+  return (
+    <span className={`mon-status mon-${tone}`}>
+      <i className="mon-dot" />
+      {children}
+    </span>
+  );
 }
-export function Panel({ title, children, extra, className = "" }) {
+
+export function Panel({ title, children, extra, className = "", Icon }) {
   return (
     <section className={`mon-panel ${className}`}>
       <div className="mon-panel-title">
-        <h2>{title}</h2>
+        <h2>{Icon && <Icon size={22} />}{title}</h2>
         {extra}
       </div>
       {children}
     </section>
   );
 }
+
+// items: [{ label, value, color?, Icon? }]
 export function Tiles({ items }) {
   return (
     <div className="mon-stats anim-stagger">
       {items.map((item, i) => (
         <div className="mon-stat anim-metrica" key={item.label} style={{ "--i": i }}>
-          <span>{item.label}</span>
-          <strong style={{ color: item.color || undefined }}>
-            <ContadorAnimado valor={item.value} />
-          </strong>
+          {item.Icon && <span className="mon-stat-icon"><item.Icon size={24} /></span>}
+          <div className="mon-stat-info">
+            <span>{item.label}</span>
+            <strong style={{ color: item.color || undefined }}>
+              <ContadorAnimado valor={item.value} />
+            </strong>
+          </div>
         </div>
       ))}
     </div>
   );
 }
+
+// Encabezado grande como el del Dashboard: título, subtítulo con ícono y chip a la derecha.
+export function PageHeader({ title, subtitle = "Central Hidroeléctrica Cyber-HydroVolt", SubIcon = Waves, right }) {
+  return (
+    <header className="mon-head">
+      <div>
+        <h1>{title}</h1>
+        <p className="mon-sub"><SubIcon size={20} /> {subtitle}</p>
+      </div>
+      {right}
+    </header>
+  );
+}
+
+export function StatusBar({ sensores = "6/6" }) {
+  return (
+    <div className="mon-statusbar">
+      <div>
+        <i className="gh-live" style={{ margin: 0 }} />
+        <strong>Telemetría en tiempo real</strong>
+        <span className="mon-pipe" />
+        <span>Sensores en línea: {sensores}</span>
+        <span className="mon-pipe" />
+        <span>Última actualización: hace 2 s</span>
+      </div>
+      <span className="mon-stable"><Activity size={17} /> Sistema estable</span>
+    </div>
+  );
+}
+
+/* ---------- Pantalla principal de Monitoreo ---------- */
 
 export default function Monitoreo({ onNavigate }) {
   const [view, setView] = useState("resumen");
@@ -134,17 +230,21 @@ export default function Monitoreo({ onNavigate }) {
   const display = currentTurbine === 1 ? 78 : 61;
   const pressure = currentTurbine === 1 ? "24.1" : "24.0";
   const metrics = [
-    { label: "Nivel (m)", value: "412.3", tone: "normal", data: reservoir },
-    { label: "Caudal (m³/s)", value: "85", tone: "normal", data: [82, 80, 83, 85, 83, 84, 85, 83] },
-    { label: "Presión (bar)", value: pressure, tone: tab === "Embalse" || currentTurbine === 2 ? "normal" : "variable", data: [24, 24, 25, 23.5, 25.5, 24, 24.5, 24] },
-    { label: "RPM", value: "600", tone: "normal", data: [600, 600, 600, 600, 600, 600] },
-    { label: "Temperatura (°C)", value: String(display), tone: currentTurbine === 1 ? "alta" : "normal", data: temp, clickable: true },
-    { label: "Potencia (MW)", value: currentTurbine === 1 ? "74" : "73", tone: "normal", data: currentTurbine === 1 ? generator1 : generator2 },
+    { label: "Nivel (m)", Icon: Droplets, value: "412.3", tone: "normal", data: reservoir },
+    { label: "Caudal (m³/s)", Icon: Waves, value: "85", tone: "normal", data: [82, 80, 83, 85, 83, 84, 85, 83] },
+    { label: "Presión (bar)", Icon: Gauge, value: pressure, tone: tab === "Embalse" || currentTurbine === 2 ? "normal" : "variable", data: [24, 24, 25, 23.5, 25.5, 24, 24.5, 24] },
+    { label: "RPM", Icon: RotateCw, value: "600", tone: "normal", data: [600, 600, 600, 600, 600, 600] },
+    { label: "Temperatura (°C)", Icon: Thermometer, value: String(display), tone: currentTurbine === 1 ? "alta" : "normal", data: temp, clickable: true },
+    { label: "Potencia (MW)", Icon: Zap, value: currentTurbine === 1 ? "74" : "73", tone: "normal", data: currentTurbine === 1 ? generator1 : generator2 },
   ];
   const tarjeta = (m, i) => {
     const content = (
       <>
-        <span className="mon-metric-label">{m.label}</span>
+        <div className="mon-metric-top">
+          <span className={`mon-metric-icon mon-i-${m.tone}`}><m.Icon size={20} /></span>
+          <span className="mon-metric-label">{m.label}</span>
+          {m.clickable && <ChevronRight className="mon-metric-arrow" size={18} />}
+        </div>
         <div className="mon-metric-body">
           <strong><ContadorAnimado valor={m.value} /></strong>
           <MiniLine data={m.data} color={TONE_COLOR[m.tone]} />
@@ -152,18 +252,18 @@ export default function Monitoreo({ onNavigate }) {
         <Status tone={m.tone}>{m.tone === "alta" ? "Alta" : m.tone === "variable" ? "Variable" : "Normal"}</Status>
       </>
     );
+    const cls = `mon-metric anim-metrica${m.tone === "alta" ? " is-alta" : ""}`;
     return m.clickable ? (
-      <button className="mon-metric mon-metric-button anim-metrica anim-nolift" key={m.label} type="button" title="Ver detalle del sensor" style={{ "--i": i }} onClick={openSensor}>
+      <button className={`${cls} mon-metric-button anim-nolift`} key={m.label} type="button" title="Ver detalle del sensor" style={{ "--i": i }} onClick={openSensor}>
         {content}
       </button>
     ) : (
-      <div className="mon-metric anim-metrica" key={m.label} style={{ "--i": i }}>{content}</div>
+      <div className={cls} key={m.label} style={{ "--i": i }}>{content}</div>
     );
   };
 
   return (
     <section className="mon-root anim-scope">
-      <style>{ESTILOS}</style>
       <div className="anim-vista" key={view}>
         {view === "sensores" ? (
           <EstadoSensores onBack={returnToMonitor} onSensor={openSensor} />
@@ -182,12 +282,12 @@ export default function Monitoreo({ onNavigate }) {
           />
         ) : (
           <>
-            <header className="mon-head">
-              <h1>Monitoreo hidroeléctrico{tab !== "Turbina 1" ? ` › ${tab}` : ""}</h1>
-              <span className="mon-note">Telemetría en tiempo real · Datos simulados</span>
-            </header>
+            <PageHeader
+              title={`Monitoreo hidroeléctrico${tab !== "Turbina 1" ? ` › ${tab}` : ""}`}
+              right={<span className="mon-chip"><Radio size={18} /> Telemetría en tiempo real · Datos simulados</span>}
+            />
             <div className="mon-tabs">
-              <div className="mon-tab-list">
+              <div className="mon-tab-list" role="group" aria-label="Componente">
                 {TABS.map((name) => (
                   <button className={`mon-tab ${tab === name ? "active" : ""}`} type="button" key={name} aria-pressed={tab === name} onClick={() => setTab(name)}>
                     {name}
@@ -197,15 +297,19 @@ export default function Monitoreo({ onNavigate }) {
               <span className="mon-live"><i className="gh-live" />En vivo (simulado)</span>
             </div>
             <div className="mon-toolbar">
-              <button type="button" className="mon-secondary" onClick={() => setView("sensores")}>Estado de sensores ›</button>
-              <button type="button" className="mon-secondary" onClick={openThresholds}>Configurar umbrales ›</button>
+              <button type="button" className="mon-secondary" onClick={() => setView("sensores")}>
+                <Radio size={17} /> Estado de sensores <ChevronRight size={16} />
+              </button>
+              <button type="button" className="mon-secondary" onClick={openThresholds}>
+                <SlidersHorizontal size={17} /> Configurar umbrales <ChevronRight size={16} />
+              </button>
             </div>
             <div key={tab}>
               {tab === "Generadores" ? (
                 <>
                   <div className="mon-generator-grid">
                     {[1, 2].map((n) => (
-                      <Panel title={`Generador ${n}`} key={n} extra={<Status>Normal</Status>}>
+                      <Panel title={`Generador ${n}`} Icon={Zap} key={n} extra={<Status>Normal</Status>}>
                         <div className="mon-generator-metrics">
                           <div><span>Potencia</span><strong><ContadorAnimado valor={String(n === 1 ? 74 : 73)} /> MW</strong></div>
                           <div><span>Temperatura</span><strong><ContadorAnimado valor={String(n === 1 ? 61 : 63)} /> °C</strong></div>
@@ -214,7 +318,11 @@ export default function Monitoreo({ onNavigate }) {
                       </Panel>
                     ))}
                   </div>
-                  <Panel title="Potencia generada (MW)" extra={<span style={{ color: "#85827b", fontSize: 14 }}>🔵 Generador 1　 ┄ Generador 2</span>}>
+                  <Panel
+                    title="Potencia generada (MW)"
+                    Icon={Activity}
+                    extra={<span className="mon-legend"><span><i />Generador 1</span><span><i className="dash" />Generador 2</span></span>}
+                  >
                     <Graph data={generator1} compare={generator2} min={50} max={90} unit="MW" nombre="Generador 1" nombreCompare="Generador 2" label="Potencia simulada comparativa de los generadores" />
                   </Panel>
                 </>
@@ -223,15 +331,15 @@ export default function Monitoreo({ onNavigate }) {
                   <div className="mon-cards anim-stagger">
                     {metrics.slice(0, 3).map((m, i) => tarjeta({ ...m, tone: "normal", clickable: false }, i))}
                   </div>
-                  <Panel title="Nivel del embalse (m)" extra={<Status>Dentro de rango</Status>}>
+                  <Panel title="Nivel del embalse (m)" Icon={Droplets} extra={<Status>Dentro de rango</Status>}>
                     <Graph data={reservoir} min={408} max={419} unit="m" nombre="Nivel" threshold={threshold("nivel")?.max} label="Nivel simulado del embalse" />
-                    <p className="mon-muted" style={{ textAlign: "right" }}>Nivel máximo operativo: 416 m</p>
+                    <p className="mon-muted" style={{ textAlign: "right", margin: "8px 0 0" }}>Nivel máximo operativo: 416 m</p>
                   </Panel>
                 </>
               ) : (
                 <>
                   <div className="mon-cards anim-stagger">{metrics.map(tarjeta)}</div>
-                  <Panel title={`Tendencia: Temperatura Turbina ${currentTurbine} (°C)`}>
+                  <Panel title={`Tendencia: Temperatura Turbina ${currentTurbine} (°C)`} Icon={Thermometer}>
                     <Graph
                       data={temp} min={50} max={90} unit="°C" nombre="Temperatura"
                       threshold={threshold("temperatura")?.enabled ? threshold("temperatura").max : null}
@@ -242,6 +350,7 @@ export default function Monitoreo({ onNavigate }) {
                 </>
               )}
             </div>
+            <StatusBar />
           </>
         )}
         {notice && view === "sensor" && <p className="mon-message" role="status">{notice}</p>}
@@ -249,85 +358,3 @@ export default function Monitoreo({ onNavigate }) {
     </section>
   );
 }
-
-const ESTILOS = `
-.mon-root,.mon-root *{box-sizing:border-box}
-.mon-root{width:100%;color:#393936;font-family:Arial,Helvetica,sans-serif;font-size:17px}
-.mon-root button,.mon-root input{font:inherit}
-.mon-root button:focus-visible,.mon-root input:focus-visible{outline:3px solid #3989e1;outline-offset:2px}
-.mon-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:27px;flex-wrap:wrap}
-.mon-head h1{font-size:27px;font-weight:400;margin:0}
-.mon-note{color:#94938d;font-size:16px}
-.mon-tabs{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
-.mon-tab-list{display:flex;gap:12px;flex-wrap:wrap}
-.mon-tab{border:1px solid #d2d0c8;background:#fff;min-width:142px;border-radius:9px;padding:11px 16px;cursor:pointer;color:#3d3d3a;font-size:17px}
-.mon-tab:hover{background:#eaf3fc}
-.mon-tab.active{background:#e6f3ff;color:#1c65ac;border-color:#e6f3ff}
-.mon-live{color:#36761a;font-size:17px;display:inline-flex;align-items:center}
-.mon-toolbar{display:flex;gap:12px;margin-bottom:22px;flex-wrap:wrap}
-.mon-secondary{border:1px solid #c9c7be;background:#fff;border-radius:9px;padding:10px 17px;color:#1c65ac;cursor:pointer}
-.mon-secondary:hover{background:#eaf3fc;border-color:#9fc3e8}
-.mon-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-bottom:30px}
-.mon-stat{padding:19px 21px;background:#f6f6f5;border-radius:11px;min-height:110px}
-.mon-stat>span{display:block;color:#74736e;font-size:17px;margin-bottom:12px}
-.mon-stat>strong{display:block;font-weight:400;font-size:34px;line-height:1.1}
-.mon-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 28px;margin-bottom:24px}
-.mon-metric{border:1px solid #d4d1c8;border-radius:11px;background:#fff;padding:22px 25px;min-height:166px;display:flex;flex-direction:column;align-items:stretch;text-align:left}
-.mon-metric-button{cursor:pointer;color:inherit}
-.mon-metric-button:hover{background:#f4f9ff;border-color:#7ba8d7}
-.mon-metric-label{color:#706e69;font-size:18px}
-.mon-metric-body{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:22px}
-.mon-metric-body strong{font-weight:400;font-size:35px}
-.mon-metric-body svg{width:46%;max-width:190px}
-.mon-status{display:inline-block;align-self:flex-start;border-radius:8px;padding:7px 15px;min-width:84px;text-align:center;font-size:16px;margin-top:9px}
-.mon-normal{color:#467924;background:#eaf4df}
-.mon-alta{color:#b82e2e;background:#fdeaea}
-.mon-variable{color:#93550c;background:#fff0da}
-.mon-panel{background:#fff;border:1px solid #d4d1c8;border-radius:11px;padding:24px 25px;margin-bottom:24px;min-width:0}
-.mon-panel-title{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:12px;flex-wrap:wrap}
-.mon-panel-title h2{font-size:19px;font-weight:400;margin:0}
-.mon-panel-flush{padding:0;overflow:hidden}
-.mon-panel-flush .mon-panel-title{padding:20px 24px 14px;margin:0}
-.mon-panel-flush .mon-sensors-table th,.mon-panel-flush .mon-sensors-table td{padding:16px 24px}
-.mon-graph{display:block;width:100%;height:auto}
-.mon-generator-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-bottom:24px}
-.mon-generator-metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:24px 0}
-.mon-generator-metrics span{display:block;color:#918e88;font-size:16px}
-.mon-generator-metrics strong{font-weight:400;font-size:33px}
-.mon-sensors-table{width:100%;border-collapse:collapse;min-width:690px}
-.mon-sensors-table th,.mon-sensors-table td{padding:15px 25px;border-bottom:1px solid #d5d3cb;text-align:left;font-weight:400}
-.mon-sensors-table th{background:#f5f5f3;color:#6d6c66;font-size:16px}
-.mon-sensors-table tr.clickable{cursor:pointer}
-.mon-sensors-table tr.clickable:hover,.mon-sensors-table tr.clickable:focus-visible{background:#edf5ff;outline:none}
-.mon-table-scroll{overflow-x:auto}
-.mon-bars{height:30px;display:flex;align-items:flex-end;gap:4px}
-.mon-bars i{display:block;width:9px;background:#3789dc;border-radius:2px 2px 0 0}
-.mon-bars i.dim{background:#c7c6c0}
-.mon-messages{display:grid;grid-template-columns:125px 1fr auto;gap:16px;padding:12px 0;font-size:17px;border-bottom:1px solid #ecebe6}
-.mon-messages:last-child{border-bottom:0}
-.mon-muted{color:#94938d}
-.mon-action-row{display:flex;gap:20px;margin-top:32px;flex-wrap:wrap}
-.mon-action-row button{background:#fff;border:1px solid #aaa89f;border-radius:9px;padding:14px 22px;min-width:220px;cursor:pointer;color:#383835}
-.mon-action-row button:hover{background:#eaf3fc}
-.mon-action-row button.primary{background:#1e62a6;color:#fff;border-color:#1e62a6}
-.mon-action-row button.primary:hover{background:#16518c}
-.mon-status-pill{border:0;background:transparent;cursor:pointer}
-.mon-crumb{background:none;border:0;padding:0;cursor:pointer;color:inherit;font:inherit}
-.mon-crumb:hover{color:#1865ac;text-decoration:underline}
-.mon-form-table{width:100%;border-collapse:collapse;min-width:940px}
-.mon-form-table th,.mon-form-table td{padding:15px 18px;text-align:left;border-bottom:1px solid #d5d3cb;font-weight:400}
-.mon-form-table th{background:#f5f5f3;color:#6d6c66}
-.mon-form-table input[type=number]{width:150px;border:1px solid #b8b6ac;border-radius:9px;padding:12px 16px;color:#383835;background:#fff}
-.mon-switch{border:none;background:#b7b6b0;border-radius:50px;width:58px;height:31px;cursor:pointer;padding:4px;text-align:left;display:inline-flex;align-items:center;transition:background-color .2s ease}
-.mon-switch.on{background:#1e62a6;justify-content:flex-end}
-.mon-switch i{height:23px;width:23px;border-radius:50%;background:#fff;display:block}
-.mon-alert{color:#b82e2e}
-.mon-message{padding:12px 15px;border-radius:8px;background:#eaf4df;color:#447524;margin-top:16px;font-size:15px}
-.mon-message.error{background:#fdeaea;color:#a12b2b}
-.mon-times{display:flex;gap:9px;flex-wrap:wrap}
-.mon-times button{padding:9px 21px;border:1px solid #d2d0c8;background:#fff;border-radius:8px;cursor:pointer}
-.mon-times button:hover{background:#eaf3fc}
-.mon-times button.selected{background:#e6f3ff;border-color:#e6f3ff;color:#1c65ac}
-@media(max-width:1100px){.mon-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.mon-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.mon-generator-grid{grid-template-columns:1fr}.mon-tab{min-width:110px}}
-@media(max-width:700px){.mon-cards{grid-template-columns:1fr}.mon-head{align-items:flex-start;flex-direction:column}.mon-stat strong{font-size:25px}.mon-tabs{align-items:flex-start}.mon-panel{padding:16px}.mon-messages{grid-template-columns:80px 1fr auto;font-size:13px}.mon-action-row button{min-width:0;width:100%}}
-`;

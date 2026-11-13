@@ -1,4 +1,5 @@
-import { Panel, Tiles, Status } from "./Monitoreo.jsx";
+import { Wifi, Activity, WifiOff, Timer, Radio, MessageSquare } from "lucide-react";
+import { Panel, Tiles, Status, PageHeader, StatusBar } from "./Monitoreo.jsx";
 
 const sensors = [
   { id: "S1 · Nivel", location: "Embalse", read: "Hace 2 s", status: "Normal" },
@@ -26,21 +27,20 @@ function SignalBars({ intermittent }) {
 export default function EstadoSensores({ onBack, onSensor }) {
   return (
     <section>
-      <header className="mon-head">
-        <h1>
-          <button className="mon-crumb" onClick={onBack} type="button">Monitoreo</button> › Estado de sensores
-        </h1>
-        <span className="mon-note">Red de sensores simulada</span>
-      </header>
+      <PageHeader
+        title={<><button className="mon-crumb" onClick={onBack} type="button">Monitoreo</button> › Estado de sensores</>}
+        SubIcon={Radio}
+        subtitle="Red de sensores simulada"
+      />
       <Tiles
         items={[
-          { label: "En línea", value: "5/6", color: "#467924" },
-          { label: "Intermitentes", value: "1", color: "#93550c" },
-          { label: "Sin señal", value: "0" },
-          { label: "Latencia MQTT", value: "120 ms" },
+          { label: "En línea", value: "5/6", color: "#167c40", Icon: Wifi },
+          { label: "Intermitentes", value: "1", color: "#a56600", Icon: Activity },
+          { label: "Sin señal", value: "0", Icon: WifiOff },
+          { label: "Latencia MQTT", value: "120 ms", Icon: Timer },
         ]}
       />
-      <Panel title="Estado de sensores" className="mon-panel-flush">
+      <Panel title="Estado de sensores" Icon={Radio} className="mon-panel-flush">
         <div className="mon-table-scroll">
           <table className="mon-sensors-table">
             <thead>
@@ -59,7 +59,7 @@ export default function EstadoSensores({ onBack, onSensor }) {
                   >
                     <td>
                       {s.id}
-                      {abre && <span style={{ color: "#1c65ac", marginLeft: 8, fontSize: 13 }}>Ver detalle ›</span>}
+                      {abre && <span style={{ color: "#1269d0", marginLeft: 8, fontSize: 13, fontWeight: 700 }}>Ver detalle ›</span>}
                     </td>
                     <td>{s.location}</td>
                     <td>{s.read}</td>
@@ -72,7 +72,7 @@ export default function EstadoSensores({ onBack, onSensor }) {
           </table>
         </div>
       </Panel>
-      <Panel title="Mensajes MQTT recientes">
+      <Panel title="Mensajes MQTT recientes" Icon={MessageSquare}>
         <div className="anim-stagger">
           {messages.map(([time, topic, value], i) => (
             <div className="mon-messages" key={time} style={{ "--i": i }}>
@@ -83,6 +83,7 @@ export default function EstadoSensores({ onBack, onSensor }) {
           ))}
         </div>
       </Panel>
+      <StatusBar sensores="5/6" />
       <div className="mon-action-row">
         <button onClick={onSensor} type="button">Ver sensor de temperatura</button>
       </div>
