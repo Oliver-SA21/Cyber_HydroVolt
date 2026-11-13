@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Graph, Tiles, Panel, Status } from "./Monitoreo.jsx";
+import { Thermometer, TrendingUp, ArrowUp, ArrowDown, ShieldAlert } from "lucide-react";
+import { Graph, Tiles, Panel, Status, PageHeader, StatusBar } from "./Monitoreo.jsx";
 import { exportarExcel } from "../../utils/exportarExcel.js";
 
 const values = [60, 61, 62, 63, 62, 61, 64, 65, 64, 66, 69, 73, 78, 76, 72];
@@ -36,22 +37,23 @@ export default function SensorTemperatura({ onBack, onThresholds, threshold, onN
 
   return (
     <section>
-      <header className="mon-head">
-        <h1>
-          <button type="button" className="mon-crumb" onClick={onBack}>Monitoreo</button> › Sensor de temperatura
-        </h1>
-        <Status tone="alta">Alta</Status>
-      </header>
+      <PageHeader
+        title={<><button type="button" className="mon-crumb" onClick={onBack}>Monitoreo</button> › Sensor de temperatura</>}
+        SubIcon={Thermometer}
+        subtitle="Turbina 1 · Sensor S5"
+        right={<Status tone="alta">Alta</Status>}
+      />
       <Tiles
         items={[
-          { label: "Valor actual", value: "78 °C", color: "#b82e2e" },
-          { label: "Promedio (1 h)", value: "66.4 °C" },
-          { label: "Máximo", value: "78 °C" },
-          { label: "Mínimo", value: "60 °C" },
+          { label: "Valor actual", value: "78 °C", color: "#c83239", Icon: Thermometer },
+          { label: "Promedio (1 h)", value: "66.4 °C", Icon: TrendingUp },
+          { label: "Máximo", value: "78 °C", Icon: ArrowUp },
+          { label: "Mínimo", value: "60 °C", Icon: ArrowDown },
         ]}
       />
       <Panel
         title="Temperatura · Turbina 1"
+        Icon={TrendingUp}
         extra={
           <div className="mon-times">
             {["1 h", "6 h", "24 h", "7 días"].map((p) => (
@@ -71,24 +73,24 @@ export default function SensorTemperatura({ onBack, onThresholds, threshold, onN
           />
         </div>
         {period !== "1 h" && (
-          <p className="mon-muted" style={{ fontSize: 14 }}>
+          <p className="mon-muted" style={{ fontSize: 14, margin: "8px 0 0" }}>
             Vista de demostración: aún no contamos con series históricas diferentes para {period}.
           </p>
         )}
       </Panel>
-      <Panel title="Umbral y eventos">
-        <div className="mon-generator-grid" style={{ gridTemplateColumns: "repeat(3,minmax(0,1fr))", marginBottom: 8 }}>
-          <div>
-            <span className="mon-muted">Umbral actual</span>
-            <p style={{ fontSize: 20, margin: "7px 0" }}>{threshold?.enabled ? `${threshold.max} °C` : "Desactivado"}</p>
+      <Panel title="Umbral y eventos" Icon={ShieldAlert}>
+        <div className="mon-info-grid">
+          <div className="mon-info">
+            <span>Umbral actual</span>
+            <p>{threshold?.enabled ? `${threshold.max} °C` : "Desactivado"}</p>
           </div>
-          <div>
-            <span className="mon-muted">Eventos fuera de umbral hoy</span>
-            <p style={{ fontSize: 20, margin: "7px 0" }}>3</p>
+          <div className="mon-info">
+            <span>Eventos fuera de umbral hoy</span>
+            <p>3</p>
           </div>
-          <div>
-            <span className="mon-muted">Última anomalía</span>
-            <p style={{ fontSize: 20, margin: "7px 0" }}>14:06 · Alerta ALT-042</p>
+          <div className="mon-info">
+            <span>Última anomalía</span>
+            <p>14:06 · Alerta ALT-042</p>
           </div>
         </div>
         <div className="mon-action-row">
@@ -99,8 +101,8 @@ export default function SensorTemperatura({ onBack, onThresholds, threshold, onN
         {showAlert && (
           <div role="dialog" aria-modal="true" aria-label="Alerta ALT-042" className="ch-modal-overlay anim-overlay" onClick={() => setShowAlert(false)}>
             <div className="ch-modal anim-modal" style={{ minHeight: 0, maxWidth: 520, padding: 25 }} onClick={(e) => e.stopPropagation()}>
-              <div className="mon-head">
-                <h2 style={{ margin: 0, fontWeight: 400 }}>Alerta ALT-042</h2>
+              <div className="mon-head" style={{ marginBottom: 12 }}>
+                <h2 style={{ margin: 0, fontWeight: 800, color: "#112b50" }}>Alerta ALT-042</h2>
                 <button type="button" onClick={() => setShowAlert(false)} className="mon-secondary">Cerrar ×</button>
               </div>
               <p><strong>Temperatura alta · Turbina 1</strong></p>
@@ -115,6 +117,7 @@ export default function SensorTemperatura({ onBack, onThresholds, threshold, onN
           </div>
         )}
       </Panel>
+      <StatusBar sensores="5/6" />
     </section>
   );
 }
