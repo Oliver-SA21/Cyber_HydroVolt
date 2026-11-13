@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 
-// Convierte "73.8", "10,000", "70 %", "2 min" en número + sufijo.
-// Cualquier otro texto ("Red neuronal", "14:06") se muestra tal cual.
-const PATRON = /^(\d[\d,]*)(?:\.(\d+))?(\s?%|\s?min)?$/;
+// Convierte "73.8", "8,640", "70 %", "120 ms", "78 °C", "5/6" en número + sufijo.
+// Cualquier otro texto ("Red neuronal", "MQTT", "14:06") se muestra tal cual.
+const PATRON = /^(\d[\d,]*)(?:\.(\d+))?(\s?(?:%|min|ms|MW|°C|bar|rpm)|\/\d+)?$/;
 
 function interpretar(valor) {
   if (typeof valor !== "string") return null;
