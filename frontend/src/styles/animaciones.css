@@ -135,3 +135,77 @@
     transition: none !important;
   }
 }
+
+/* ==========================================================================
+   AGREGADO — Monitoreo y Ciberseguridad
+   Pega este bloque AL FINAL de frontend/src/styles/animaciones.css
+   (no modifica nada de lo que ya existe).
+   ========================================================================== */
+
+/* Entrada escalonada para grids de tarjetas: <div class="anim-stagger"> y en cada hijo style={{"--i": n}} */
+.anim-stagger > * {
+  animation: anim-subir 0.5s var(--anim-ease) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms + 40ms);
+}
+
+/* ---------- Tooltip de gráficas de línea (GraficaHover) ---------- */
+.gh-wrap { position: relative; }
+.gh-wrap:focus-visible { outline: 3px solid #3989e1; outline-offset: 2px; border-radius: 8px; }
+.gh-guia { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed #9db8d6; pointer-events: none; }
+.gh-punto {
+  position: absolute; width: 13px; height: 13px; border-radius: 50%;
+  background: #fff; border: 3px solid #1e62a6; transform: translate(-50%, -50%);
+  pointer-events: none; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+.gh-tip {
+  position: absolute; z-index: 6; transform: translate(16px, -50%);
+  background: #1f2a37; color: #fff; border-radius: 9px; padding: 9px 13px;
+  font-size: 13px; line-height: 1.5; white-space: nowrap; pointer-events: none;
+  display: flex; flex-direction: column; gap: 2px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22); animation: anim-aparecer 0.12s ease;
+}
+.gh-tip.izq { transform: translate(calc(-100% - 16px), -50%); }
+.gh-tip strong { font-weight: 600; color: #b9d4f1; }
+.gh-tip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; }
+
+/* ---------- Tooltip de barras (Ciberseguridad) ---------- */
+.gh-barcell { position: relative; outline: none; }
+.gh-barcell::after {
+  content: attr(data-tip); position: absolute; left: 50%; top: 0;
+  transform: translate(-50%, -60%); background: #1f2a37; color: #fff;
+  font-size: 13px; line-height: 1; padding: 8px 11px; border-radius: 8px;
+  white-space: nowrap; opacity: 0; pointer-events: none; z-index: 5;
+  transition: opacity 0.15s ease; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+}
+.gh-barcell:hover::after, .gh-barcell:focus-visible::after { opacity: 1; }
+.gh-barcell:hover .cy-bar, .gh-barcell:focus-visible .cy-bar { filter: brightness(1.12); }
+.gh-barcell:focus-visible { outline: 3px solid #3989e1; outline-offset: 2px; border-radius: 6px; }
+
+/* ---------- Indicador "En vivo" ---------- */
+.gh-live {
+  display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+  background: #4caf50; margin-right: 8px; animation: anim-pulso 1.8s ease-in-out infinite;
+}
+
+/* ---------- Botones que son enlaces/interruptores: sin "salto" al pasar el mouse ---------- */
+.anim-scope button.mon-crumb:hover, .anim-scope button.cy-back:hover,
+.anim-scope button.cy-text-btn:hover, .anim-scope .cy-activity button:hover,
+.anim-scope button.cy-sort:hover, .anim-scope button.mon-switch:hover,
+.anim-scope button.mon-crumb:active, .anim-scope button.cy-back:active,
+.anim-scope button.cy-text-btn:active, .anim-scope .cy-activity button:active,
+.anim-scope button.cy-sort:active, .anim-scope button.mon-switch:active {
+  transform: none !important; box-shadow: none !important; filter: none !important;
+}
+
+/* ---------- Modal de Ciberseguridad (Usuarios y roles) ---------- */
+.cy-overlay { animation: anim-aparecer 0.2s ease backwards; }
+.cy-dialog  { animation: anim-pop 0.3s var(--anim-ease) backwards; }
+
+/* ---------- Reducir movimiento ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .anim-stagger > *, .gh-live, .gh-tip, .cy-overlay, .cy-dialog {
+    animation: none !important;
+    transition: none !important;
+  }
+  .gh-barcell::after { transition: none !important; }
+}
