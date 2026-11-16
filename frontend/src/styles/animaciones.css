@@ -1,0 +1,137 @@
+/* ==========================================================================
+   animaciones.css
+   Animaciones e interacciones de: Inteligencia Artificial, Centro de alertas
+   y Reportes. Se importa una sola vez en main.jsx.
+
+   Cómo se usa:
+   - .anim-scope  -> raíz de la sección (activa hover, foco, filas, etc.)
+   - .anim-vista  -> contenedor con key={vista}: anima cada cambio de pantalla
+   - .anim-*      -> clases sueltas para barras, líneas, modales, etc.
+   Todo respeta "reducir movimiento" del sistema (al final del archivo).
+   ========================================================================== */
+
+:root {
+  --anim-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --anim-azul: 29, 100, 168;
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes anim-subir   { from { opacity: 0; transform: translateY(14px); } }
+@keyframes anim-entrar  { from { opacity: 0; transform: translateX(-12px); } }
+@keyframes anim-aparecer{ from { opacity: 0; } }
+@keyframes anim-pop     { from { opacity: 0; transform: translateY(12px) scale(0.96); } }
+@keyframes anim-crecerX { from { transform: scaleX(0); } }
+@keyframes anim-crecerY { from { transform: scaleY(0); } }
+@keyframes anim-dibujar { from { stroke-dashoffset: 1; } }
+@keyframes anim-celda   { from { opacity: 0; transform: scale(0.7); } }
+@keyframes anim-pulso   { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: 0.45; } }
+@keyframes anim-aviso   { from { opacity: 0; transform: translateY(-6px); } }
+
+/* ---------- Cambio de pantalla + entrada escalonada ---------- */
+.anim-vista { animation: anim-aparecer 0.25s ease both; }
+
+.anim-vista :is(section, aside, article, .ia-box, .ia-metric):not([role="dialog"]) {
+  animation: anim-subir 0.5s var(--anim-ease) backwards;
+}
+.anim-vista :is(section, aside, article, .ia-box, .ia-metric):nth-child(2) { animation-delay: 60ms; }
+.anim-vista :is(section, aside, article, .ia-box, .ia-metric):nth-child(3) { animation-delay: 120ms; }
+.anim-vista :is(section, aside, article, .ia-box, .ia-metric):nth-child(4) { animation-delay: 180ms; }
+.anim-vista :is(section, aside, article, .ia-box, .ia-metric):nth-child(n+5) { animation-delay: 240ms; }
+
+/* Hoja de la vista previa del reporte */
+.anim-hoja { animation: anim-pop 0.6s var(--anim-ease) 0.1s backwards; }
+
+/* Elementos sueltos (línea de tiempo, eventos relacionados) */
+.anim-item { animation: anim-entrar 0.45s var(--anim-ease) backwards; }
+
+/* ---------- Tablas ---------- */
+.anim-scope tbody tr {
+  animation: anim-subir 0.4s var(--anim-ease) backwards;
+  transition: background-color 0.2s ease, filter 0.2s ease;
+}
+.anim-scope tbody tr:nth-child(1) { animation-delay: 40ms; }
+.anim-scope tbody tr:nth-child(2) { animation-delay: 80ms; }
+.anim-scope tbody tr:nth-child(3) { animation-delay: 120ms; }
+.anim-scope tbody tr:nth-child(4) { animation-delay: 160ms; }
+.anim-scope tbody tr:nth-child(5) { animation-delay: 200ms; }
+.anim-scope tbody tr:nth-child(6) { animation-delay: 240ms; }
+.anim-scope tbody tr:nth-child(7) { animation-delay: 280ms; }
+.anim-scope tbody tr:nth-child(n+8) { animation-delay: 320ms; }
+.anim-scope tbody tr[style*="cursor: pointer"]:hover,
+.anim-scope tbody tr.clickable:hover { filter: brightness(0.96); }
+
+/* ---------- Botones ---------- */
+.anim-scope button {
+  transition: transform 0.15s var(--anim-ease), box-shadow 0.2s ease, filter 0.2s ease,
+    background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+}
+.anim-scope button:not(:disabled):not(.anim-link):not(.anim-nolift):not(.ia-bread):not(.ia-inline-link):not([aria-label="Cerrar"]):hover {
+  transform: translateY(-2px);
+  filter: brightness(0.97);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.1);
+}
+.anim-scope button:not(:disabled):not(.anim-link):not(.anim-nolift):active { transform: translateY(0) scale(0.97); box-shadow: none; }
+.anim-scope .anim-link:hover { text-decoration: underline; }
+
+/* Gráfica de barras clicable (IA): se resalta sin "saltar" */
+.anim-scope .anim-nolift:hover { filter: brightness(1.08); }
+
+/* ---------- Campos de formulario ---------- */
+.anim-scope :is(input, select, textarea) {
+  transition: box-shadow 0.2s ease, background-color 0.2s ease;
+}
+.anim-scope :is(input, select, textarea):focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(var(--anim-azul), 0.22);
+}
+.anim-scope :is(input[type="checkbox"], input[type="range"]) { transition: transform 0.15s ease; }
+.anim-scope input[type="checkbox"]:active { transform: scale(0.85); }
+
+/* ---------- Barras de progreso / gráficas ---------- */
+.anim-barra-fill { transform-origin: left center; animation: anim-crecerX 0.9s var(--anim-ease) 0.15s backwards; }
+.anim-barra-v    { transform-origin: bottom center; animation: anim-crecerY 0.8s var(--anim-ease) 0.15s backwards; }
+.anim-scope .ia-track > div { transform-origin: left center; animation: anim-crecerX 0.9s var(--anim-ease) 0.2s backwards; }
+.anim-barra-v:hover { filter: brightness(1.12); }
+
+.anim-linea { stroke-dasharray: 1; animation: anim-dibujar 1.2s ease-out 0.2s backwards; }
+.anim-fade  { animation: anim-aparecer 0.8s ease 0.6s backwards; }
+.anim-punto {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: anim-pulso 1.8s ease-in-out 1.4s infinite;
+}
+
+/* ---------- Matriz de confusión ---------- */
+.anim-scope .ia-matrix-cell { transition: transform 0.2s var(--anim-ease), box-shadow 0.2s ease; animation: anim-celda 0.45s var(--anim-ease) backwards; }
+.anim-scope .ia-matrix-cell:nth-of-type(odd)  { animation-delay: 0.10s; }
+.anim-scope .ia-matrix-cell:nth-of-type(even) { animation-delay: 0.22s; }
+.anim-scope .ia-matrix-cell:hover { transform: scale(1.07); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15); position: relative; z-index: 1; }
+
+/* ---------- Flujo de preparación de datos (IA) ---------- */
+.anim-scope .ia-flow-item { animation: anim-pop 0.5s var(--anim-ease) backwards; transition: transform 0.2s var(--anim-ease), box-shadow 0.2s ease; }
+.anim-scope .ia-flow-item:hover { transform: translateY(-3px); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.1); }
+.anim-scope .ia-flow > :nth-child(3) { animation-delay: 0.10s; }
+.anim-scope .ia-flow > :nth-child(5) { animation-delay: 0.20s; }
+.anim-scope .ia-flow > :nth-child(7) { animation-delay: 0.30s; }
+.anim-scope .ia-flow > :nth-child(9) { animation-delay: 0.40s; }
+
+/* ---------- Tarjetas de métricas: hover suave ---------- */
+.anim-scope .ia-metric, .anim-scope .anim-metrica { transition: transform 0.2s var(--anim-ease), box-shadow 0.2s ease; }
+.anim-scope .ia-metric:hover, .anim-scope .anim-metrica:hover { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08); }
+
+/* ---------- Mensajes de estado ---------- */
+.anim-scope p[role="status"], .anim-scope .ia-notice { animation: anim-aviso 0.35s var(--anim-ease) backwards; }
+
+/* ---------- Modales ---------- */
+.anim-overlay { animation: anim-aparecer 0.2s ease backwards; }
+.anim-modal   { animation: anim-pop 0.3s var(--anim-ease) backwards; }
+
+/* ---------- Reducir movimiento (accesibilidad) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .anim-scope *, .anim-scope *::before, .anim-scope *::after,
+  .anim-vista, .anim-overlay, .anim-modal, .anim-barra-fill, .anim-barra-v,
+  .anim-linea, .anim-fade, .anim-punto, .anim-item, .anim-hoja {
+    animation: none !important;
+    transition: none !important;
+  }
+}
