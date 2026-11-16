@@ -192,7 +192,7 @@ function PowerChart({ period }) {
   );
 }
 
-export default function Dashboard({ onLogout }) {
+export default function Dashboard({ onLogout, usuario }) {
   const [activeSection, setActiveSection] = useState("Dashboard");
   const [detalle, setDetalle] = useState("principal");
   const [alertasAbiertas, setAlertasAbiertas] = useState(false);
@@ -231,16 +231,24 @@ export default function Dashboard({ onLogout }) {
               <UserRound size={25} />
             </span>
             <div>
-              <strong>Operador</strong>
-              <small>Sesión de demostración</small>
+              <strong>{usuario?.nombre ?? "Operador"}</strong>
+              <small>
+                {usuario?.rol
+                  ? `Rol: ${usuario.rol}`
+                  : "Sesión de demostración"}
+              </small>
             </div>
           </div>
+
           <small className="ch-online">
-            <span className="ch-live-dot" /> Sistema operativo
+            <span className="ch-live-dot" />
+            Sistema operativo
           </small>
+
           {onLogout && (
             <button className="ch-logout" type="button" onClick={onLogout}>
-              <LogOut size={16} /> Cerrar sesión
+              <LogOut size={16} />
+              Cerrar sesión
             </button>
           )}
         </div>
@@ -369,7 +377,7 @@ export default function Dashboard({ onLogout }) {
                   </button>
                 </div>
                 <div className="ch-recent-list">
-                  {alerts.map((alert, index) => (
+                  {alerts.map((alert) => (
                     <button
                       key={alert.title}
                       className="ch-recent-alert"
