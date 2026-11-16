@@ -48,7 +48,7 @@ function PowerChart() {
   );
 }
 
-export default function Dashboard({ onLogout }) {
+export default function Dashboard({ onLogout, usuario }) {
   const [activeSection, setActiveSection] = useState("Dashboard");
   const [detalle, setDetalle] = useState("principal");
   const [alertasAbiertas, setAlertasAbiertas] = useState(false);
@@ -172,8 +172,8 @@ export default function Dashboard({ onLogout }) {
           ))}
         </nav>
         <div className="ch-profile">
-          <span>Operador</span>
-          <small>Sesión de demostración</small>
+          <span>{usuario?.nombre ?? "Usuario"}</span>
+          <small>{usuario ? `Rol: ${usuario.rol}` : "Sesión de demostración"}</small>
           {onLogout && <button type="button" onClick={onLogout}>Cerrar sesión</button>}
         </div>
       </aside>

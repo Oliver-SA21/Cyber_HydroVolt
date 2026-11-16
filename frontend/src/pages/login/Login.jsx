@@ -1,16 +1,38 @@
 import { useState } from "react";
 import { Eye, EyeOff, Zap } from "lucide-react";
 import "./Login.css";
+import { autenticar } from "../../auth/demoUsers.js";
 
 function Login({ onLogin }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [cargando, setCargando] = useState(false);
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
-    onLogin();
+    setMessage("");
+    if (!email.trim() || !password) {
+      setError("Ingresa tu correo y contraseña.");
+      return;
+    }
+    setCargando(true);
+    setError("");
+    try {
+      const usuario = await autenticar(email, password);
+      if (usuario) {
+        onLogin(usuario);
+      } else {
+        setPassword("");
+        setError("Correo o contraseña incorrectos.");
+      }
+    } catch {
+      setError("No se pudo iniciar sesión. Intenta de nuevo.");
+    } finally {
+      setCargando(false);
+    }
   }
 
   function handleForgotPassword() {
@@ -77,9 +99,13 @@ function Login({ onLogin }) {
             ¿Olvidaste tu contraseña?
           </button>
 
-          <button className="login-submit" type="submit">
-            Iniciar sesión
+          <button className="login-submit" type="submit" disabled={cargando}>
+            {cargando ? "Verificando..." : "Iniciar sesión"}
           </button>
+
+          {error && (
+            <p className="login-notice" role="alert">{error}</p>
+          )}
 
           {message && (
             <p className="login-notice" role="status">

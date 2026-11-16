@@ -3,12 +3,13 @@ import Login from "./pages/login/Login.jsx";
 import Dashboard from "./pages/dashboard/Dashboard.jsx";
 
 function App() {
-  const [sesionIniciada, setSesionIniciada] = useState(false);
+  // La sesión vive solo en memoria: no se guarda en localStorage/sessionStorage.
+  const [usuario, setUsuario] = useState(null);
 
-  return sesionIniciada ? (
-    <Dashboard onLogout={() => setSesionIniciada(false)} />
+  return usuario ? (
+    <Dashboard usuario={usuario} onLogout={() => setUsuario(null)} />
   ) : (
-    <Login onLogin={() => setSesionIniciada(true)} />
+    <Login onLogin={setUsuario} />
   );
 }
 
