@@ -1,0 +1,542 @@
+/* Pantalla interna aislada: no modifica Dashboard principal */
+.ch-premium {
+  --ink: #132b50;
+  --muted: #7185a3;
+  --blue: #2676e8;
+  --border: #dbe7f8;
+  --panel: #fff;
+  color: var(--ink);
+  font-family: inherit;
+  width: 100%;
+  animation: chAppear 0.24s ease;
+}
+.ch-premium * {
+  box-sizing: border-box;
+}
+.ch-premium button {
+  font: inherit;
+  cursor: pointer;
+}
+.ch-premium button:focus-visible {
+  outline: 3px solid #86bafb;
+  outline-offset: 2px;
+}
+.ch-premium .cp-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 23px;
+  flex-wrap: wrap;
+}
+.ch-premium .cp-back {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #2a76d7;
+  font-weight: 700;
+  font-size: 15px;
+}
+.ch-premium .cp-heading h1 {
+  font-size: clamp(23px, 2.2vw, 31px);
+  margin: 6px 0 5px;
+  letter-spacing: -0.75px;
+}
+.ch-premium .cp-subtitle {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+}
+.ch-premium .cp-eyebrow {
+  font-size: 11px;
+  color: #317bd9;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+.ch-premium .cp-status {
+  border-radius: 30px;
+  padding: 9px 14px;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  background: #e7f5ed;
+  color: #147d49;
+}
+.ch-premium .cp-status.danger {
+  background: #feebed;
+  color: #b93243;
+}
+.ch-premium .cp-status.warn {
+  background: #fff1d8;
+  color: #a9680e;
+}
+.ch-premium .cp-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 100%;
+  background: currentColor;
+}
+.ch-premium .cp-panel {
+  background: linear-gradient(160deg, #fff, #fbfdff);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 25px rgba(29, 72, 130, 0.035);
+  border-radius: 17px;
+  padding: 22px;
+  min-width: 0;
+}
+.ch-premium .cp-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 17px;
+}
+.ch-premium .cp-panel h2 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: -0.2px;
+}
+.ch-premium .cp-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 17px;
+}
+.ch-premium .cp-kpi {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 18px;
+  min-height: 123px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.ch-premium .cp-kpi:after {
+  content: "";
+  position: absolute;
+  right: -30px;
+  top: -35px;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: rgba(43, 127, 228, 0.055);
+}
+.ch-premium .cp-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #7488a5;
+  font-size: 12px;
+}
+.ch-premium .cp-kpi-icon {
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  border-radius: 10px;
+  background: #edf5ff;
+  color: #2676e8;
+}
+.ch-premium .cp-kpi strong {
+  font-size: clamp(20px, 2vw, 28px);
+  color: #15325e;
+  letter-spacing: -0.5px;
+}
+.ch-premium .cp-kpi small {
+  font-size: 11px;
+  color: #7a8da5;
+}
+.ch-premium .cp-grid {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 16px;
+  margin-bottom: 17px;
+}
+.ch-premium .cp-grid.equal {
+  grid-template-columns: 1fr 1fr;
+}
+.ch-premium .cp-chart {
+  width: 100%;
+  display: block;
+  overflow: visible;
+}
+.ch-premium .cp-muted {
+  font-size: 12px;
+  color: #8495aa;
+}
+.ch-premium .cp-chart-labels {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 6px;
+  color: #8da0bb;
+  font-size: 11px;
+}
+.ch-premium .cp-btn {
+  border: 1px solid #bfd7f4;
+  background: #fff;
+  color: #2367ba;
+  padding: 11px 15px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 750;
+  transition: 0.15s;
+}
+.ch-premium .cp-btn:hover {
+  background: #edf5ff;
+  transform: translateY(-1px);
+}
+.ch-premium .cp-btn.primary {
+  background: #246ed1;
+  color: white;
+  border-color: #246ed1;
+}
+.ch-premium .cp-btn.primary:hover {
+  background: #1459b3;
+}
+.ch-premium .cp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+.ch-premium .cp-pill {
+  display: inline-block;
+  border-radius: 30px;
+  padding: 6px 11px;
+  font-size: 11px;
+  font-weight: 750;
+  background: #e9f6ed;
+  color: #17834b;
+}
+.ch-premium .cp-pill.red {
+  background: #ffeded;
+  color: #c63a45;
+}
+.ch-premium .cp-pill.amber {
+  background: #fff2df;
+  color: #aa711d;
+}
+.ch-premium .cp-table-wrap {
+  overflow-x: auto;
+}
+.ch-premium .cp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  min-width: 520px;
+}
+.ch-premium .cp-table th {
+  text-align: left;
+  color: #7c8ea9;
+  font-weight: 650;
+  font-size: 11px;
+  background: #f4f8fd;
+  padding: 13px;
+}
+.ch-premium .cp-table td {
+  padding: 14px 13px;
+  border-bottom: 1px solid #e8eef8;
+}
+.ch-premium .cp-table tr:last-child td {
+  border-bottom: none;
+}
+@keyframes chAppear {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 1020px) {
+  .ch-premium .cp-kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ch-premium .cp-grid,
+  .ch-premium .cp-grid.equal {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .ch-premium .cp-kpi-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  .ch-premium .cp-kpi {
+    padding: 13px;
+    min-height: 110px;
+  }
+  .ch-premium .cp-panel {
+    padding: 15px;
+  }
+  .ch-premium .cp-kpi strong {
+    font-size: 20px;
+  }
+}
+
+.ch-generador .cp-gen-banner {
+  display: flex;
+  align-items: center;
+  gap: 19px;
+  padding: 23px 27px;
+  border-radius: 18px;
+  margin-bottom: 17px;
+  background: linear-gradient(110deg, #12365f, #1f6db6 70%, #329bd4);
+  color: #fff;
+}
+.ch-generador .cp-gen-symbol {
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  width: 64px;
+  height: 64px;
+  background: #ffffff20;
+}
+.ch-generador .cp-gen-banner h2 {
+  font-size: 32px;
+  margin: 4px 0;
+  line-height: 1.1;
+}
+.ch-generador .cp-gen-banner p {
+  margin: 0;
+  font-size: 12px;
+  color: #d5e6f9;
+}
+.ch-generador .cp-gen-banner .cp-eyebrow {
+  color: #b9e4ff;
+}
+.ch-generador .cp-gen-chip {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 13px;
+  background: #ffffff1f;
+  border: 1px solid #ffffff20;
+  border-radius: 22px;
+  font-size: 11px;
+}
+.ch-generador .cp-gen-bars {
+  display: flex;
+  gap: 33px;
+  justify-content: center;
+  align-items: end;
+  min-height: 225px;
+  margin: 14px auto;
+}
+.ch-generador .cp-gen-bar-col {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-direction: column;
+  width: 110px;
+}
+.ch-generador .cp-gen-bar-col strong {
+  font-size: 14px;
+}
+.ch-generador .cp-gen-bar-col small {
+  font-size: 11px;
+  color: #7890ac;
+}
+.ch-generador .cp-gen-bar {
+  height: 167px;
+  width: 73px;
+  display: flex;
+  align-items: flex-end;
+  background: #edf4fc;
+  border-radius: 12px 12px 5px 5px;
+  overflow: hidden;
+}
+.ch-generador .cp-gen-bar span {
+  width: 100%;
+  background: linear-gradient(#70c4fa, #2875d8);
+  border-radius: 10px 10px 0 0;
+}
+.ch-generador .cp-gen-bar.secondary span {
+  background: linear-gradient(#a8c8f1, #578cce);
+}
+.ch-generador .cp-gen-note {
+  background: #f2f8ff;
+  padding: 12px;
+  font-size: 11px;
+  color: #7790b0;
+  border-radius: 9px;
+  text-align: center;
+}
+@media (max-width: 620px) {
+  .ch-generador .cp-gen-banner {
+    padding: 18px;
+  }
+  .ch-generador .cp-gen-chip {
+    display: none;
+  }
+}
+
+
+/* ==========================================
+   CYBER-HYDROVOLT
+   MEJORAS DE TIPOGRAFÍA Y LEGIBILIDAD
+   GENERADORES
+   ========================================== */
+
+/* Encabezado principal */
+.ch-generador .cp-heading h1 {
+  font-size: clamp(28px, 2.4vw, 36px);
+  line-height: 1.2;
+  letter-spacing: -0.7px;
+}
+
+.ch-generador .cp-back {
+  font-size: 16px;
+}
+
+.ch-generador .cp-subtitle {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.ch-generador .cp-status {
+  font-size: 13px;
+  padding: 10px 15px;
+}
+
+/* Banner azul del generador */
+.ch-generador .cp-eyebrow {
+  font-size: 13px;
+}
+
+.ch-generador .cp-gen-banner h2 {
+  font-size: clamp(30px, 2.8vw, 38px);
+  line-height: 1.2;
+}
+
+.ch-generador .cp-gen-banner p {
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.ch-generador .cp-gen-chip {
+  font-size: 13px;
+  padding: 11px 15px;
+}
+
+.ch-generador .cp-gen-symbol {
+  width: 72px;
+  height: 72px;
+}
+
+/* Tarjetas de indicadores */
+.ch-generador .cp-kpi {
+  min-height: 145px;
+  padding: 20px;
+}
+
+.ch-generador .cp-kpi-top {
+  font-size: 15px;
+}
+
+.ch-generador .cp-kpi strong {
+  font-size: clamp(26px, 2.5vw, 34px);
+  line-height: 1.2;
+}
+
+.ch-generador .cp-kpi small {
+  font-size: 13px;
+}
+
+/* Paneles y gráficas */
+.ch-generador .cp-panel h2 {
+  font-size: 19px;
+  line-height: 1.35;
+}
+
+.ch-generador .cp-muted {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.ch-generador .cp-chart-labels {
+  font-size: 13px;
+  margin-top: 8px;
+}
+
+/* Comparación de generadores */
+.ch-generador .cp-gen-bar-col strong {
+  font-size: 17px;
+}
+
+.ch-generador .cp-gen-bar-col small {
+  font-size: 14px;
+}
+
+.ch-generador .cp-gen-note {
+  font-size: 14px;
+  line-height: 1.5;
+  padding: 15px;
+}
+
+/* Botones y etiquetas */
+.ch-generador .cp-btn {
+  font-size: 14px;
+  padding: 12px 17px;
+}
+
+.ch-generador .cp-pill {
+  font-size: 13px;
+  padding: 7px 12px;
+}
+
+/* Historial de mediciones */
+.ch-generador .cp-table {
+  font-size: 14px;
+}
+
+.ch-generador .cp-table th {
+  font-size: 13px;
+  padding: 15px;
+}
+
+.ch-generador .cp-table td {
+  font-size: 14px;
+  padding: 15px;
+}
+
+/* Ajustes responsive */
+@media (max-width: 620px) {
+  .ch-generador .cp-heading h1 {
+    font-size: 26px;
+  }
+
+  .ch-generador .cp-gen-banner h2 {
+    font-size: 26px;
+  }
+
+  .ch-generador .cp-gen-banner p {
+    font-size: 14px;
+  }
+
+  .ch-generador .cp-kpi strong {
+    font-size: 25px;
+  }
+
+  .ch-generador .cp-kpi-top {
+    font-size: 13px;
+  }
+
+  .ch-generador .cp-panel h2 {
+    font-size: 17px;
+  }
+
+  .ch-generador .cp-gen-bar-col strong {
+    font-size: 15px;
+  }
+}
