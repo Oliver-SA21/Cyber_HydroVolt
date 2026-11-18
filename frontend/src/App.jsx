@@ -1,24 +1,37 @@
 
-import { useState } from "react";
 import Login from "./pages/login/Login.jsx";
 import Dashboard from "./pages/dashboard/Dashboard.jsx";
+
 import { SimulacionProvider } from "./context/SimulacionContext.jsx";
+import {
+  AuthProvider,
+  useAuth,
+} from "./context/AuthContext.jsx";
+
+function ContenidoApp() {
+  const {
+    usuario,
+    iniciarSesion,
+    cerrarSesion,
+  } = useAuth();
+
+  return usuario ? (
+    <Dashboard
+      usuario={usuario}
+      onLogout={cerrarSesion}
+    />
+  ) : (
+    <Login onLogin={iniciarSesion} />
+  );
+}
 
 function App() {
-  // La sesión permanece en memoria.
-  const [usuario, setUsuario] = useState(null);
-
   return (
-    <SimulacionProvider>
-      {usuario ? (
-        <Dashboard
-          usuario={usuario}
-          onLogout={() => setUsuario(null)}
-        />
-      ) : (
-        <Login onLogin={setUsuario} />
-      )}
-    </SimulacionProvider>
+    <AuthProvider>
+      <SimulacionProvider>
+        <ContenidoApp />
+      </SimulacionProvider>
+    </AuthProvider>
   );
 }
 
