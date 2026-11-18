@@ -1,0 +1,16 @@
+{
+  "name": "cyber-hydrovolt-api-viewer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Visor local de los contratos OpenAPI y AsyncAPI de Cyber-HydroVolt",
+  "scripts": {
+    "validate:openapi": "npx --yes @redocly/cli@2.79.0 lint --config redocly.yaml ../../../docs/08_api/openapi.yaml",
+    "validate:asyncapi": "npx --yes @asyncapi/cli@6.3.1 validate ../../../docs/08_api/asyncapi.yaml --suppressWarnings asyncapi-latest-version",
+    "validate": "npm run validate:openapi && npm run validate:asyncapi",
+    "render:asyncapi": "npx --yes --package @asyncapi/cli@6.3.1 asyncapi generate fromTemplate ../../../docs/08_api/asyncapi.yaml @asyncapi/html-template@3.5.6 -o ../asyncapi-site --force-write",
+    "swagger:assets": "node scripts/fetch-swagger.mjs",
+    "preserve": "node scripts/fetch-swagger.mjs",
+    "serve": "node server.mjs"
+  }
+}

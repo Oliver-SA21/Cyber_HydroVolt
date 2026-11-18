@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cyber-HydroVolt · OpenAPI 3.1</title>
+    <link rel="stylesheet" href="./vendor/swagger-ui.css" />
+    <style>
+      body { margin: 0; background: #fafafa; }
+      .chv-note {
+        font: 14px/1.5 system-ui, sans-serif;
+        padding: 10px 16px;
+        background: #0b3d5c;
+        color: #eaf6ff;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="chv-note">
+      Contrato propuesto y prototipo simulado. El backend local se ejecuta en
+      <code>http://localhost:8000</code>; inicia sesión en <code>AUTH-01</code> para
+      obtener la cookie <code>session</code>.
+    </div>
+    <div id="swagger-ui"></div>
+    <script src="./vendor/swagger-ui-bundle.js"></script>
+    <script src="./vendor/swagger-ui-standalone-preset.js"></script>
+    <script>
+      window.ui = SwaggerUIBundle({
+        url: "../openapi.yaml",
+        dom_id: "#swagger-ui",
+        deepLinking: true,
+        withCredentials: true,
+        tryItOutEnabled: true,
+        validatorUrl: null,
+        presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
+        layout: "StandaloneLayout",
+      });
+    </script>
+  </body>
+</html>

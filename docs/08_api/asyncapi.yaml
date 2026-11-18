@@ -3,30 +3,45 @@ info:
   title: Cyber-HydroVolt WebSocket Events
   version: 1.0.0-proposal
   description: >-
-    Transporte WebSocket de notificaciones persistidas. Comparte autenticación,
-    permisos y servicios con REST. Todos los nombres y permisos son propuestas.
+    Transporte WebSocket de notificaciones persistidas. Comparte principal,
+    autorizador y servicios de dominio con REST; el mecanismo de transporte de
+    credenciales del WebSocket sigue pendiente de decisión (ver
+    autenticacion.md). Todos los nombres y permisos son propuestas.
 servers:
   local:
     host: localhost:8000
-    pathname: /api/v1/ws
+    pathname: /api/v1
     protocol: ws
-    description: Desarrollo local exclusivamente simulado
+    description: >-
+      Desarrollo local exclusivamente simulado; ws sin TLS sólo en localhost.
+      El despliegue en nube previsto por RNF-27 requiere wss, aún sin host
+      declarado (ver websocket.md).
 channels:
   websocket:
-    address: /api/v1/ws
+    address: /ws
+    description: >-
+      Canal único de notificaciones. Los canales lógicos WS-01 a WS-05 de
+      websocket.md se seleccionan con data.channel al suscribirse; los permisos
+      por canal, los límites y la reconexión se documentan allí y no se
+      expresan en este contrato.
     messages:
       clientCommand: {$ref: '#/components/messages/ClientCommand'}
       serverEvent: {$ref: '#/components/messages/ServerEvent'}
+      error: {$ref: '#/components/messages/ErrorMessage'}
 operations:
   receiveClientCommand:
     action: receive
     channel: {$ref: '#/channels/websocket'}
+    security:
+      - {$ref: '#/components/securitySchemes/jwtCookie'}
     messages: [{$ref: '#/channels/websocket/messages/clientCommand'}]
     summary: Recibir subscribe, unsubscribe o ping del cliente
   sendServerEvent:
     action: send
     channel: {$ref: '#/channels/websocket'}
-    messages: [{$ref: '#/channels/websocket/messages/serverEvent'}]
+    security:
+      - {$ref: '#/components/securitySchemes/jwtCookie'}
+    messages: [{$ref: '#/channels/websocket/messages/serverEvent'}, {$ref: '#/channels/websocket/messages/error'}]
     summary: Enviar confirmaciones, errores y eventos ya persistidos y autorizados
 components:
   securitySchemes:
@@ -50,6 +65,11 @@ components:
       title: Evento del servidor
       contentType: application/json
       payload: {$ref: '#/components/schemas/ServerEnvelope'}
+    ErrorMessage:
+      name: ErrorMessage
+      title: Error de comunicación
+      contentType: application/json
+      payload: {$ref: '#/components/schemas/ErrorEnvelope'}
   schemas:
     Base:
       type: object
@@ -84,6 +104,9 @@ components:
                 channel: {type: string, enum: [telemetry, anomalies, alerts, events, simulation]}
                 resource_id: {type: string, format: uuid}
     Ping:
+      description: >-
+        Heartbeat de aplicación. La política de intervalo y la desconexión por
+        heartbeat perdido se definen en websocket.md.
       allOf:
         - {$ref: '#/components/schemas/Base'}
         - type: object
@@ -97,8 +120,25 @@ components:
           properties:
             type:
               type: string
-              enum: [subscription.ack, subscription.removed, pong, telemetry.measurement, anomaly.created, alert.created, alert.updated, event.created, simulation.status, error]
+              enum: [subscription.ack, subscription.removed, pong, telemetry.measurement, anomaly.created, alert.created, alert.updated, event.created, simulation.status]
             data: {type: object}
+    ErrorEnvelope:
+      type: object
+      description: >-
+        Mensaje de error del servidor. Su forma se toma de codigos_error.md; el
+        catálogo de códigos no se enumera aquí.
+      required: [type, timestamp, data]
+      properties:
+        type: {const: error}
+        event_id: {type: string, format: uuid, description: Se conserva sólo si puede asociarse al comando del cliente}
+        timestamp: {type: string, format: date-time, description: Instante UTC de emisión}
+        data:
+          type: object
+          required: [code, message, retryable]
+          properties:
+            code: {type: string, description: Código de error según codigos_error.md}
+            message: {type: string}
+            retryable: {type: boolean, description: Indica si el cliente puede reintentar}
   correlationIds:
     requestEventId:
       description: event_id del comando cliente al que responde el servidor

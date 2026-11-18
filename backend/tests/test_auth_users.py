@@ -1,0 +1,97 @@
+"""AUTH-01/AUTH-02 and USER-01 to USER-04."""
+
+from __future__ import annotations
+
+from .conftest import ADMIN_PASSWORD, ADMIN_USERNAME
+
+
+def test_login_requires_valid_credentials(client):
+    assert client.post("/api/v1/auth/token", json={"username": "nadie", "password": "x"}).status_code == 401
+    response = client.post(
+        "/api/v1/auth/token", json={"username": ADMIN_USERNAME, "password": "incorrecta"}
+    )
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "UNAUTHENTICATED"
+    assert "session" not in client.cookies
+
+
+def test_login_sets_cookie_and_me(client):
+    response = client.post(
+        "/api/v1/auth/token",
+        json={"username": ADMIN_USERNAME, "password": ADMIN_PASSWORD},
+    )
+    assert response.status_code == 200
+    body = response.json()["data"]
+    assert body["token_type"] == "bearer"
+    assert body["expires_in"] == 1800
+    assert client.cookies.get("session") == body["access_token"]
+
+    me = client.get("/api/v1/auth/me")
+    assert me.status_code == 200
+    assert me.json()["data"]["username"] == ADMIN_USERNAME
+    assert "password_hash" not in me.text
+
+
+def test_protected_endpoint_without_token(client):
+    response = client.get("/api/v1/alerts")
+    assert response.status_code == 401
+    error = response.json()["error"]
+    assert error["code"] == "UNAUTHENTICATED"
+    assert error["request_id"]
+    assert response.headers["X-Request-ID"] == error["request_id"]
+
+
+def test_user_crud_and_role_validation(client, auth_headers):
+    created = client.post(
+        "/api/v1/users",
+        headers=auth_headers,
+        json={
+            "username": "analista",
+            "password": "AnalistaPassw0rd!",
+            "display_name": "Analista de turno",
+            "roles": ["analyst"],
+        },
+    )
+    assert created.status_code == 201, created.text
+    user = created.json()["data"]
+    assert user["roles"] == ["analyst"]
+    assert "password_hash" not in created.text
+
+    duplicate = client.post(
+        "/api/v1/users",
+        headers=auth_headers,
+        json={
+            "username": "analista",
+            "password": "AnalistaPassw0rd!",
+            "display_name": "Duplicado",
+            "roles": ["viewer"],
+        },
+    )
+    assert duplicate.status_code == 409
+
+    invalid_role = client.post(
+        "/api/v1/users",
+        headers=auth_headers,
+        json={
+            "username": "raro",
+            "password": "RaroPassw0rd!Demo",
+            "display_name": "Raro",
+            "roles": ["superuser"],
+        },
+    )
+    assert invalid_role.status_code == 422
+
+    listed = client.get("/api/v1/users", headers=auth_headers)
+    assert listed.status_code == 200
+    assert listed.json()["page"]["total"] >= 2
+
+    fetched = client.get(f"/api/v1/users/{user['id']}", headers=auth_headers)
+    assert fetched.status_code == 200
+
+    patched = client.patch(
+        f"/api/v1/users/{user['id']}",
+        headers=auth_headers,
+        json={"is_active": False, "display_name": "Inactivo"},
+    )
+    assert patched.status_code == 200
+    assert patched.json()["data"]["is_active"] is False

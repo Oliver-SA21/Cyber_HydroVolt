@@ -3,13 +3,16 @@ info:
   title: Cyber-HydroVolt API
   version: 1.0.0-proposal
   description: >-
-    Contrato propuesto, pendiente de validar contra RF/RNF fuente no disponibles en
-    el repositorio. Prototipo exclusivamente simulado; no controla infraestructura real.
+    Contrato propuesto. La trazabilidad de los 33 RF y 27 RNF se mantiene en
+    docs/08_api/matriz_trazabilidad.md; el contrato sigue pendiente de validación completa
+    y del mapeo endpoint por endpoint. Prototipo exclusivamente simulado; no controla
+    infraestructura real.
 servers:
   - url: http://localhost:8000/api/v1
     description: Desarrollo local sin datos reales
 security:
   - BearerAuth: []
+  - jwtCookie: []
 tags:
   - {name: auth, description: Autenticación}
   - {name: users, description: Usuarios y roles propuestos}
@@ -35,7 +38,13 @@ paths:
             schema: {$ref: '#/components/schemas/LoginRequest'}
             example: {username: demo, password: '<secreto de ejemplo>'}
       responses:
-        '200': {description: Token emitido, content: {application/json: {schema: {$ref: '#/components/schemas/TokenResponse'}}}}
+        '200':
+          description: Token emitido; también establece la cookie HttpOnly `session` para navegador
+          headers:
+            Set-Cookie:
+              description: Cookie `session` HttpOnly con el JWT, SameSite=Lax
+              schema: {type: string}
+          content: {application/json: {schema: {$ref: '#/components/schemas/TokenResponse'}}}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '422': {$ref: '#/components/responses/Validation'}
   /auth/me:
@@ -151,7 +160,7 @@ paths:
       tags: [events]
       summary: Consultar eventos
       operationId: EVT-02
-      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Offset'}, {name: from, in: query, schema: {type: string, format: date-time}}, {name: to, in: query, schema: {type: string, format: date-time}}, {name: severity, in: query, schema: {$ref: '#/components/schemas/Severity'}}]
+      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Offset'}, {name: from, in: query, schema: {type: string, format: date-time}}, {name: to, in: query, schema: {type: string, format: date-time}}, {name: device_id, in: query, schema: {type: string, format: uuid}}, {name: event_type, in: query, schema: {type: string, maxLength: 80}}, {name: severity, in: query, schema: {$ref: '#/components/schemas/Severity'}}]
       responses: {'200': {description: Eventos, content: {application/json: {schema: {$ref: '#/components/schemas/EventList'}}}}}
     post:
       tags: [events]
@@ -185,7 +194,7 @@ paths:
       tags: [alerts]
       summary: Listar alertas
       operationId: ALT-01
-      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Offset'}, {name: status, in: query, schema: {$ref: '#/components/schemas/AlertStatus'}}, {name: severity, in: query, schema: {$ref: '#/components/schemas/Severity'}}]
+      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Offset'}, {name: status, in: query, schema: {$ref: '#/components/schemas/AlertStatus'}}, {name: severity, in: query, schema: {$ref: '#/components/schemas/AlertRisk'}}]
       responses: {'200': {description: Alertas, content: {application/json: {schema: {$ref: '#/components/schemas/AlertList'}}}}}
   /alerts/{alert_id}:
     parameters: [{$ref: '#/components/parameters/UuidAlert'}]
@@ -198,14 +207,60 @@ paths:
       tags: [alerts]
       summary: Cambiar estado de alerta
       operationId: ALT-03
+      description: >-
+        Cambia el estado de seguimiento de la alerta (RF-26). Solo se permiten las transiciones
+        pending a under_investigation, under_investigation a attended y attended a under_investigation
+        (revisión adicional); cualquier otra, incluida repetir el estado actual, responde 409.
+        Cada transición aceptada conserva estado anterior, estado nuevo, usuario responsable y
+        fecha y hora (RNF-05), consultables en ALT-06. Cambiar el estado no crea una observación
+        (RF-27) y no modifica el nivel de riesgo (severity, RF-23). El campo opcional resolution_note es previo
+        al contrato actual y no es una observación. El usuario responsable es el
+        usuario autenticado. La operación respeta RF-03 y RF-04, con autorización conforme a
+        RNF-03 y RNF-24; la matriz de permisos por rol sigue pendiente de aprobación.
       requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AlertPatch'}}}}
-      responses: {'200': {description: Estado actualizado, content: {application/json: {schema: {$ref: '#/components/schemas/AlertEnvelope'}}}}, '409': {$ref: '#/components/responses/Conflict'}, '422': {$ref: '#/components/responses/Validation'}}
+      responses: {'200': {description: Estado actualizado, content: {application/json: {schema: {$ref: '#/components/schemas/AlertEnvelope'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}, '409': {$ref: '#/components/responses/Conflict'}, '422': {$ref: '#/components/responses/Validation'}}
+  /alerts/{alert_id}/observations:
+    parameters: [{$ref: '#/components/parameters/UuidAlert'}]
+    get:
+      tags: [alerts]
+      summary: Consultar observaciones de una alerta
+      operationId: ALT-04
+      description: >-
+        Historial de observaciones de investigación de la alerta (RF-27), en orden cronológico
+        ascendente por created_at (la más antigua primero). Una alerta puede tener varias.
+        Respeta RF-03 y RF-04, con autorización conforme a RNF-03 y RNF-24.
+      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Offset'}]
+      responses: {'200': {description: Observaciones de la alerta, content: {application/json: {schema: {$ref: '#/components/schemas/AlertObservationList'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}}
+    post:
+      tags: [alerts]
+      summary: Registrar observación de investigación
+      operationId: ALT-05
+      description: >-
+        Registra una observación nueva asociada a la alerta (RF-27). El autor es el usuario
+        autenticado y la fecha y hora las asigna el sistema. Las observaciones son inmutables:
+        el contrato no ofrece operaciones para editarlas ni eliminarlas, y una corrección se
+        registra como una observación nueva. Registrar una observación no cambia el estado de la
+        alerta. Respeta RF-03 y RF-04, con autorización conforme a RNF-03 y RNF-24.
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AlertObservationCreate'}}}}
+      responses: {'201': {description: Observación registrada, content: {application/json: {schema: {$ref: '#/components/schemas/AlertObservationEnvelope'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/Validation'}}
+  /alerts/{alert_id}/status-history:
+    parameters: [{$ref: '#/components/parameters/UuidAlert'}]
+    get:
+      tags: [alerts]
+      summary: Consultar historial de cambios de estado de una alerta
+      operationId: ALT-06
+      description: >-
+        Transiciones de estado registradas para la alerta (RF-26, RNF-05), en orden cronológico
+        ascendente por changed_at. Es de solo lectura: las transiciones se generan al aceptar
+        ALT-03. Respeta RF-03 y RF-04, con autorización conforme a RNF-03 y RNF-24.
+      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Offset'}]
+      responses: {'200': {description: Cambios de estado de la alerta, content: {application/json: {schema: {$ref: '#/components/schemas/AlertStatusChangeList'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}}
   /reports:
     get:
       tags: [reports]
       summary: Listar reportes propios
       operationId: REP-02
-      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Offset'}]
+      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Offset'}, {name: status, in: query, schema: {type: string, enum: [queued, running, completed, failed]}}]
       responses: {'200': {description: Reportes, content: {application/json: {schema: {$ref: '#/components/schemas/ReportList'}}}}}
     post:
       tags: [reports]
@@ -223,10 +278,10 @@ paths:
   /reports/{report_id}/content:
     get:
       tags: [reports]
-      summary: Obtener contenido JSON de reporte completado
+      summary: Obtener contenido del reporte completado
       operationId: REP-04
       parameters: [{$ref: '#/components/parameters/UuidReport'}]
-      responses: {'200': {description: Contenido, content: {application/json: {schema: {type: object}}}}, '404': {$ref: '#/components/responses/NotFound'}, '409': {$ref: '#/components/responses/Conflict'}}
+      responses: {'200': {description: Contenido en JSON o CSV según el formato solicitado, content: {application/json: {schema: {type: object}}, text/csv: {schema: {type: string}}}}, '404': {$ref: '#/components/responses/NotFound'}, '409': {$ref: '#/components/responses/Conflict'}}
   /simulation:
     get:
       tags: [simulation]
@@ -249,6 +304,7 @@ paths:
 components:
   securitySchemes:
     BearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+    jwtCookie: {type: apiKey, in: cookie, name: session, description: Cookie HttpOnly con el mismo JWT; alternativa a Bearer para clientes de navegador}
   parameters:
     Limit: {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
     Offset: {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
@@ -275,12 +331,12 @@ components:
       required: [username, password]
       properties: {username: {type: string, minLength: 1, maxLength: 80}, password: {type: string, minLength: 1, maxLength: 128, writeOnly: true}}
     TokenResponse: {type: object, required: [data], properties: {data: {type: object, required: [access_token, token_type, expires_in], properties: {access_token: {type: string}, token_type: {const: bearer}, expires_in: {type: integer, example: 1800}}}}}
-    User: {type: object, required: [id, username, display_name, roles, is_active], properties: {id: {$ref: '#/components/schemas/Uuid'}, username: {type: string}, display_name: {type: string}, roles: {type: array, items: {type: string}}, is_active: {type: boolean}, created_at: {$ref: '#/components/schemas/Timestamp'}, updated_at: {$ref: '#/components/schemas/Timestamp'}}}
+    User: {type: object, required: [id, username, display_name, roles, is_active], properties: {id: {$ref: '#/components/schemas/Uuid'}, username: {type: string}, display_name: {type: string}, roles: {type: array, items: {type: string, enum: [admin, operator, analyst, viewer]}}, is_active: {type: boolean}, created_at: {$ref: '#/components/schemas/Timestamp'}, updated_at: {$ref: '#/components/schemas/Timestamp'}}}
     UserEnvelope: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/User'}}}
     UserList: {$ref: '#/components/schemas/PagedUsers'}
     PagedUsers: {type: object, required: [data, page], properties: {data: {type: array, items: {$ref: '#/components/schemas/User'}}, page: {$ref: '#/components/schemas/Page'}}}
-    UserCreate: {type: object, additionalProperties: false, required: [username, password, display_name, roles], properties: {username: {type: string, minLength: 3, maxLength: 80}, password: {type: string, minLength: 12, maxLength: 128, writeOnly: true}, display_name: {type: string, minLength: 1, maxLength: 120}, roles: {type: array, minItems: 1, items: {type: string}}}}
-    UserPatch: {type: object, minProperties: 1, additionalProperties: false, properties: {display_name: {type: string, maxLength: 120}, is_active: {type: boolean}, roles: {type: array, items: {type: string}}}}
+    UserCreate: {type: object, additionalProperties: false, required: [username, password, display_name, roles], properties: {username: {type: string, minLength: 3, maxLength: 80}, password: {type: string, minLength: 12, maxLength: 128, writeOnly: true}, display_name: {type: string, minLength: 1, maxLength: 120}, roles: {type: array, minItems: 1, items: {type: string, enum: [admin, operator, analyst, viewer]}}}}
+    UserPatch: {type: object, minProperties: 1, additionalProperties: false, properties: {display_name: {type: string, maxLength: 120}, is_active: {type: boolean}, roles: {type: array, items: {type: string, enum: [admin, operator, analyst, viewer]}}}}
     Device: {type: object, required: [id, code, name, status], properties: {id: {$ref: '#/components/schemas/Uuid'}, code: {type: string}, name: {type: string}, description: {type: [string, 'null']}, status: {type: string, enum: [active, inactive, maintenance]}, created_at: {$ref: '#/components/schemas/Timestamp'}, updated_at: {$ref: '#/components/schemas/Timestamp'}}}
     DeviceEnvelope: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/Device'}}}
     DeviceList: {type: object, required: [data, page], properties: {data: {type: array, items: {$ref: '#/components/schemas/Device'}}, page: {$ref: '#/components/schemas/Page'}}}
@@ -297,20 +353,69 @@ components:
     MeasurementEnvelope: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/Measurement'}}}
     MeasurementList: {type: object, required: [data, page], properties: {data: {type: array, items: {$ref: '#/components/schemas/Measurement'}}, page: {$ref: '#/components/schemas/Page'}}}
     BatchResult: {type: object, required: [data], properties: {data: {type: object, required: [accepted, duplicates, rejected, measurement_ids], properties: {accepted: {type: integer}, duplicates: {type: integer}, rejected: {type: integer}, measurement_ids: {type: array, items: {$ref: '#/components/schemas/Uuid'}}}}}}
-    Severity: {type: string, enum: [info, low, medium, high, critical]}
-    EventCreate: {type: object, additionalProperties: false, required: [event_type, occurred_at, severity, description], properties: {event_type: {type: string, maxLength: 80}, occurred_at: {$ref: '#/components/schemas/Timestamp'}, severity: {$ref: '#/components/schemas/Severity'}, description: {type: string, minLength: 1, maxLength: 2000}, source: {type: string, maxLength: 128}, device_id: {$ref: '#/components/schemas/Uuid'}, metadata: {type: object}}}
-    Event: {allOf: [{$ref: '#/components/schemas/EventCreate'}, {type: object, required: [id, recorded_at], properties: {id: {$ref: '#/components/schemas/Uuid'}, recorded_at: {$ref: '#/components/schemas/Timestamp'}, created_by: {type: [string, 'null'], format: uuid}}}]}
+    Severity: {type: string, description: 'Severidad de un evento simulado; no es el nivel de riesgo de una alerta.', enum: [info, low, medium, high, critical]}
+    EventBase: {type: object, required: [event_type, occurred_at, severity, description], properties: {event_type: {type: string, maxLength: 80}, occurred_at: {$ref: '#/components/schemas/Timestamp'}, severity: {$ref: '#/components/schemas/Severity'}, description: {type: string, minLength: 1, maxLength: 2000}, source: {type: string, maxLength: 128}, device_id: {$ref: '#/components/schemas/Uuid'}, metadata: {type: object, description: Objeto de metadatos acotado a 16 KB; no admite secretos}}}
+    EventCreate: {allOf: [{$ref: '#/components/schemas/EventBase'}], unevaluatedProperties: false}
+    Event: {allOf: [{$ref: '#/components/schemas/EventBase'}], required: [id, recorded_at], properties: {id: {$ref: '#/components/schemas/Uuid'}, recorded_at: {$ref: '#/components/schemas/Timestamp'}, created_by: {type: [string, 'null'], format: uuid}}, unevaluatedProperties: false}
     EventEnvelope: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/Event'}}}
     EventList: {type: object, required: [data, page], properties: {data: {type: array, items: {$ref: '#/components/schemas/Event'}}, page: {$ref: '#/components/schemas/Page'}}}
     Anomaly: {type: object, required: [id, sensor_id, detected_at, score, detector, status], properties: {id: {$ref: '#/components/schemas/Uuid'}, sensor_id: {$ref: '#/components/schemas/Uuid'}, measurement_id: {type: [string, 'null'], format: uuid}, detected_at: {$ref: '#/components/schemas/Timestamp'}, score: {type: number}, detector: {type: string}, model_version: {type: [string, 'null']}, status: {type: string, enum: [new, reviewed, dismissed]}, explanation: {type: [string, 'null']}}}
     AnomalyEnvelope: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/Anomaly'}}}
     AnomalyList: {type: object, required: [data, page], properties: {data: {type: array, items: {$ref: '#/components/schemas/Anomaly'}}, page: {$ref: '#/components/schemas/Page'}}}
-    AlertStatus: {type: string, enum: [open, acknowledged, resolved, dismissed]}
-    Alert: {type: object, required: [id, severity, status, title, description, created_at, updated_at], properties: {id: {$ref: '#/components/schemas/Uuid'}, severity: {$ref: '#/components/schemas/Severity'}, status: {$ref: '#/components/schemas/AlertStatus'}, title: {type: string}, description: {type: string}, created_at: {$ref: '#/components/schemas/Timestamp'}, updated_at: {$ref: '#/components/schemas/Timestamp'}, source_event_id: {type: [string, 'null'], format: uuid}, source_anomaly_id: {type: [string, 'null'], format: uuid}, acknowledged_by: {type: [string, 'null'], format: uuid}, resolved_by: {type: [string, 'null'], format: uuid}, resolution_note: {type: [string, 'null']}}}
+    AlertRisk: {type: string, description: 'Nivel de riesgo estimado de una alerta: bajo, medio, alto o crítico (RF-23).', enum: [low, medium, high, critical]}
+    AlertStatus:
+      type: string
+      enum: [pending, under_investigation, attended]
+      description: >-
+        Estado de seguimiento de una alerta (RF-26): pending (Pendiente), under_investigation
+        (En investigación) y attended (Atendida). No existen más estados. Toda alerta se crea en
+        pending. Transiciones permitidas, y únicas: pending a under_investigation;
+        under_investigation a attended; attended a under_investigation cuando requiere revisión
+        adicional. Cualquier otra transición, incluida repetir el estado actual, se rechaza.
+        El estado es independiente del nivel de riesgo (severity, RF-23).
+      x-allowed-transitions:
+        pending: [under_investigation]
+        under_investigation: [attended]
+        attended: [under_investigation]
+    Alert: {type: object, description: 'El estado (RF-26) es independiente del nivel de riesgo severity (RF-23). Las observaciones (RF-27) y el historial de cambios de estado son recursos aparte: ALT-04 y ALT-06. El contrato no define una operación de creación de alertas, por lo que el cliente no puede fijar el estado inicial (pending).', required: [id, severity, status, title, description, created_at, updated_at], properties: {id: {$ref: '#/components/schemas/Uuid'}, severity: {$ref: '#/components/schemas/AlertRisk'}, status: {$ref: '#/components/schemas/AlertStatus'}, title: {type: string}, description: {type: string}, created_at: {$ref: '#/components/schemas/Timestamp'}, updated_at: {$ref: '#/components/schemas/Timestamp'}, source_event_id: {type: [string, 'null'], format: uuid}, source_anomaly_id: {type: [string, 'null'], format: uuid}, resolution_note: {type: [string, 'null'], description: 'Campo del contrato previo, conservado sin cambios. Nota opcional que acompaña el cambio de estado (AlertPatch). No es una observación de investigación (RF-27): no tiene autor ni fecha propios y no forma parte de ALT-04. Su conservación, su deprecación o su reemplazo por observaciones están pendientes de decisión del equipo.'}}}
     AlertEnvelope: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/Alert'}}}
     AlertList: {type: object, required: [data, page], properties: {data: {type: array, items: {$ref: '#/components/schemas/Alert'}}, page: {$ref: '#/components/schemas/Page'}}}
-    AlertPatch: {type: object, additionalProperties: false, required: [status], properties: {status: {type: string, enum: [acknowledged, resolved, dismissed]}, resolution_note: {type: string, minLength: 1, maxLength: 1000}}}
-    ReportCreate: {type: object, additionalProperties: false, required: [report_type, from, to], properties: {report_type: {type: string, enum: [telemetry, events, anomalies, alerts]}, from: {$ref: '#/components/schemas/Timestamp'}, to: {$ref: '#/components/schemas/Timestamp'}, filters: {type: object}, format: {type: string, enum: [json], default: json}}}
+    AlertPatch: {type: object, additionalProperties: false, required: [status], description: 'Solicita una transición de estado (RF-26). Admite el estado destino y, opcionalmente, resolution_note (campo previo del contrato, no una observación). No registra observaciones (RF-27) ni modifica el nivel de riesgo.', properties: {status: {type: string, enum: [under_investigation, attended], description: 'Estado destino. pending no es destino de ninguna transición permitida. Debe ser una transición válida desde el estado actual (ver AlertStatus); de lo contrario se responde 409.'}, resolution_note: {type: string, minLength: 1, maxLength: 1000, description: 'Campo del contrato previo, conservado sin cambios. Nota opcional que acompaña el cambio de estado; no crea una observación (RF-27). Su conservación está pendiente de decisión del equipo.'}}}
+    AlertStatusChange:
+      type: object
+      description: >-
+        Registro de una transición de estado de una alerta (RF-26, RNF-05). Solo las tres
+        transiciones permitidas son válidas. Se registran transiciones; la creación de la alerta
+        en pending no es una transición.
+      required: [id, alert_id, previous_status, new_status, changed_by, changed_at]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        alert_id: {$ref: '#/components/schemas/Uuid'}
+        previous_status: {$ref: '#/components/schemas/AlertStatus'}
+        new_status: {$ref: '#/components/schemas/AlertStatus'}
+        changed_by: {type: string, format: uuid, description: Identificador del usuario responsable del cambio}
+        changed_at: {$ref: '#/components/schemas/Timestamp'}
+      oneOf:
+        - {required: [previous_status, new_status], properties: {previous_status: {const: pending}, new_status: {const: under_investigation}}}
+        - {required: [previous_status, new_status], properties: {previous_status: {const: under_investigation}, new_status: {const: attended}}}
+        - {required: [previous_status, new_status], properties: {previous_status: {const: attended}, new_status: {const: under_investigation}}}
+    AlertStatusChangeList: {type: object, required: [data, page], properties: {data: {type: array, items: {$ref: '#/components/schemas/AlertStatusChange'}}, page: {$ref: '#/components/schemas/Page'}}}
+    AlertObservation:
+      type: object
+      description: >-
+        Observación de investigación (RF-27): registro independiente asociado a una sola alerta.
+        Es inmutable; no forma parte de los resultados de IA ni del estado de la alerta.
+      required: [id, alert_id, content, author_id, created_at]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        alert_id: {$ref: '#/components/schemas/Uuid'}
+        content: {type: string}
+        author_id: {type: string, format: uuid, description: Usuario autenticado que la registra}
+        created_at: {$ref: '#/components/schemas/Timestamp'}
+    AlertObservationCreate: {type: object, additionalProperties: false, required: [content], description: 'Solo se envía el contenido. alert_id se toma de la ruta; author_id y created_at los asigna el sistema.', properties: {content: {type: string, minLength: 1}}}
+    AlertObservationEnvelope: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/AlertObservation'}}}
+    AlertObservationList: {type: object, required: [data, page], properties: {data: {type: array, items: {$ref: '#/components/schemas/AlertObservation'}}, page: {$ref: '#/components/schemas/Page'}}}
+    ReportCreate: {type: object, additionalProperties: false, required: [report_type, from, to], properties: {report_type: {type: string, enum: [telemetry, events, anomalies, alerts]}, from: {$ref: '#/components/schemas/Timestamp'}, to: {$ref: '#/components/schemas/Timestamp'}, filters: {type: object, description: Filtros acotados a 8 KB}, format: {type: string, enum: [json, csv], default: json}}}
     Report: {type: object, required: [id, report_type, status, created_at], properties: {id: {$ref: '#/components/schemas/Uuid'}, report_type: {type: string}, status: {type: string, enum: [queued, running, completed, failed]}, created_at: {$ref: '#/components/schemas/Timestamp'}, updated_at: {$ref: '#/components/schemas/Timestamp'}}}
     ReportEnvelope: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/Report'}}}
     ReportList: {type: object, required: [data, page], properties: {data: {type: array, items: {$ref: '#/components/schemas/Report'}}, page: {$ref: '#/components/schemas/Page'}}}
