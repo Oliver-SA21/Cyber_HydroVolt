@@ -12,8 +12,17 @@ export function alertaDesdeLectura(reg, id) {
   const ciber = reg.clase === "Ataque";
   const fmt = (v) => `${v.nombre} ${v.valor}${v.unidad ? " " + v.unidad : ""}`;
 
-  const eventos = fuera.map((v) => [reg.hora, `${fmt(v)} fuera de rango`, `Sensor de ${v.nombre.toLowerCase()}`]);
-  if (d.accesos >= 3) eventos.push([reg.hora, `${d.accesos} accesos fallidos en 5 min`, "Red industrial"]);
+  const eventos = fuera.map((v) => [
+    reg.hora,
+    `${fmt(v)} fuera de rango`,
+    `Sensor de ${v.nombre.toLowerCase()}`,
+  ]);
+  if (d.accesos >= 3)
+    eventos.push([
+      reg.hora,
+      `${d.accesos} accesos fallidos en 5 min`,
+      "Red industrial",
+    ]);
 
   let evento, descripcion, riesgo;
   if (ciber) {
@@ -21,13 +30,29 @@ export function alertaDesdeLectura(reg, id) {
     descripcion = `${d.accesos} intentos de acceso fallidos en 5 min (lectura simulada)`;
     riesgo = d.accesos >= 10 || reg.confianza >= 0.85 ? "Alta" : "Media";
   } else {
-    evento = fuera.length === 1 ? `${fuera[0].nombre} fuera de rango` : `${fuera.length} variables fuera de rango`;
-    descripcion = fuera.map((v) => `${fmt(v)} (normal ${v.min} – ${v.max}${v.unidad ? " " + v.unidad : ""})`).join("; ");
+    evento =
+      fuera.length === 1
+        ? `${fuera[0].nombre} fuera de rango`
+        : `${fuera.length} variables fuera de rango`;
+    descripcion = fuera
+      .map(
+        (v) =>
+          `${fmt(v)} (normal ${v.min} – ${v.max}${v.unidad ? " " + v.unidad : ""})`,
+      )
+      .join("; ");
     const maxDesv = Math.max(...fuera.map((v) => v.desv));
-    riesgo = fuera.length >= 2 || maxDesv >= 0.3 ? "Alta" : maxDesv >= 0.1 ? "Media" : "Baja";
+    riesgo =
+      fuera.length >= 2 || maxDesv >= 0.3
+        ? "Alta"
+        : maxDesv >= 0.1
+          ? "Media"
+          : "Baja";
   }
   return {
-    id, evento, descripcion, riesgo,
+    id,
+    evento,
+    descripcion,
+    riesgo,
     tipo: ciber ? "Ciber" : "Operativa",
     estado: "Nueva",
     fecha: fechaActual(),

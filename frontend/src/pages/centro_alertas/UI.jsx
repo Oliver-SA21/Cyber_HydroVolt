@@ -1,4 +1,3 @@
-
 import React from "react";
 import ContadorAnimado from "../../components/ContadorAnimado.jsx";
 
@@ -11,7 +10,7 @@ export const C = {
   navy: "#15375e",
   green: "#12b76a",
   red: "#ef4444",
-  orange: "#f59e0b"
+  orange: "#f59e0b",
 };
 
 export const panel = {
@@ -19,7 +18,7 @@ export const panel = {
   borderRadius: 13,
   background: "#ffffff",
   padding: 22,
-  boxShadow: "0 5px 18px rgba(30,91,160,.055)"
+  boxShadow: "0 5px 18px rgba(30,91,160,.055)",
 };
 
 export const field = {
@@ -31,14 +30,14 @@ export const field = {
   fontSize: 14,
   color: C.ink,
   minWidth: 0,
-  outlineColor: C.blue
+  outlineColor: C.blue,
 };
 
 export const btn = {
   ...field,
   cursor: "pointer",
   textAlign: "center",
-  transition: "all .2s ease"
+  transition: "all .2s ease",
 };
 
 export const blueBtn = {
@@ -47,27 +46,31 @@ export const blueBtn = {
   color: "#ffffff",
   borderColor: C.blue,
   fontWeight: 600,
-  boxShadow: "0 3px 8px rgba(9,105,217,.16)"
+  boxShadow: "0 3px 8px rgba(9,105,217,.16)",
 };
 
 export function Cabecera({ titulo, subtitulo, onBack, badge }) {
   return (
-    <div style={{
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-      gap: 16,
-      marginBottom: 25,
-      flexWrap: "wrap"
-    }}>
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        gap: 16,
+        marginBottom: 25,
+        flexWrap: "wrap",
+      }}
+    >
       <div>
-        <h1 style={{
-          fontSize: 27,
-          fontWeight: 750,
-          color: C.ink,
-          margin: 0,
-          letterSpacing: "-.6px"
-        }}>
+        <h1
+          style={{
+            fontSize: 27,
+            fontWeight: 750,
+            color: C.ink,
+            margin: 0,
+            letterSpacing: "-.6px",
+          }}
+        >
           {onBack ? (
             <>
               <button
@@ -79,7 +82,7 @@ export function Cabecera({ titulo, subtitulo, onBack, badge }) {
                   color: C.blue,
                   font: "inherit",
                   cursor: "pointer",
-                  padding: 0
+                  padding: 0,
                 }}
               >
                 {titulo.split(" › ")[0]}
@@ -87,15 +90,19 @@ export function Cabecera({ titulo, subtitulo, onBack, badge }) {
               {" › "}
               {titulo.split(" › ").slice(1).join(" › ")}
             </>
-          ) : titulo}
+          ) : (
+            titulo
+          )}
         </h1>
 
         {subtitulo && (
-          <p style={{
-            color: C.muted,
-            fontSize: 13,
-            margin: "6px 0 0"
-          }}>
+          <p
+            style={{
+              color: C.muted,
+              fontSize: 13,
+              margin: "6px 0 0",
+            }}
+          >
             {subtitulo}
           </p>
         )}
@@ -122,10 +129,7 @@ export function Etiqueta({ valor }) {
   } else if (cls.includes("media")) {
     bg = "#fff1d6";
     fg = "#b76b00";
-  } else if (
-    cls.includes("resuelta") ||
-    cls.includes("normal")
-  ) {
+  } else if (cls.includes("resuelta") || cls.includes("normal")) {
     bg = "#dcf7e9";
     fg = "#07864b";
   } else if (cls.includes("nueva")) {
@@ -134,18 +138,20 @@ export function Etiqueta({ valor }) {
   }
 
   return (
-    <span style={{
-      display: "inline-block",
-      background: bg,
-      color: fg,
-      borderRadius: 7,
-      padding: "6px 12px",
-      minWidth: 66,
-      textAlign: "center",
-      fontSize: 12,
-      fontWeight: 650,
-      whiteSpace: "nowrap"
-    }}>
+    <span
+      style={{
+        display: "inline-block",
+        background: bg,
+        color: fg,
+        borderRadius: 7,
+        padding: "6px 12px",
+        minWidth: 66,
+        textAlign: "center",
+        fontSize: 12,
+        fontWeight: 650,
+        whiteSpace: "nowrap",
+      }}
+    >
       {valor}
     </span>
   );
@@ -161,58 +167,62 @@ export function Metrica({ label, value, color }) {
         borderRadius: 13,
         padding: "17px 20px",
         minHeight: 88,
-        boxShadow: "0 4px 15px rgba(30,91,160,.05)"
+        boxShadow: "0 4px 15px rgba(30,91,160,.05)",
       }}
     >
-      <div style={{
-        color: C.muted,
-        marginBottom: 9,
-        fontSize: 13,
-        fontWeight: 500
-      }}>
+      <div
+        style={{
+          color: C.muted,
+          marginBottom: 9,
+          fontSize: 13,
+          fontWeight: 500,
+        }}
+      >
         {label}
       </div>
 
-      <div style={{
-        fontSize: 29,
-        fontWeight: 750,
-        color: color || C.ink
-      }}>
+      <div
+        style={{
+          fontSize: 29,
+          fontWeight: 750,
+          color: color || C.ink,
+        }}
+      >
         <ContadorAnimado valor={value} />
       </div>
     </div>
   );
 }
 
-export function Barra({
-  label,
-  value,
-  color = "#2584e8",
-  suffix = "%"
-}) {
+export function Barra({ label, value, color = "#2584e8", suffix = "%" }) {
   return (
     <div style={{ margin: "17px 0" }}>
-      <div style={{
-        display: "flex",
-        justifyContent: "space-between",
-        gap: 10,
-        color: C.muted,
-        fontSize: 13,
-        fontWeight: 500
-      }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          gap: 10,
+          color: C.muted,
+          fontSize: 13,
+          fontWeight: 500,
+        }}
+      >
         <span>{label}</span>
         <span style={{ color: C.ink, fontWeight: 650 }}>
-          {value}{suffix}
+          {value}
+          {suffix}
         </span>
       </div>
 
-      <div style={{
-        height: 8,
-        background: "#e6edf6",
-        borderRadius: 20,
-        marginTop: 8,
-        overflow: "hidden"
-      }}>
+      <div
+        style={{
+          height: 8,
+          background: "#e6edf6",
+          borderRadius: 20,
+          marginTop: 8,
+          overflow: "hidden",
+        }}
+      >
         <div
           className="anim-barra-fill"
           style={{
@@ -220,7 +230,7 @@ export function Barra({
             width: `${Math.min(100, Math.max(0, value))}%`,
             background: color,
             borderRadius: 20,
-            transition: "width .6s ease"
+            transition: "width .6s ease",
           }}
         />
       </div>
@@ -233,7 +243,7 @@ export function Modal({ title, onClose, children, footer }) {
     <div
       role="presentation"
       className="anim-overlay"
-      onMouseDown={e => {
+      onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
       style={{
@@ -244,7 +254,7 @@ export function Modal({ title, onClose, children, footer }) {
         zIndex: 200,
         display: "grid",
         placeItems: "center",
-        padding: 16
+        padding: 16,
       }}
     >
       <section
@@ -259,22 +269,26 @@ export function Modal({ title, onClose, children, footer }) {
           background: "white",
           border: `1px solid ${C.border}`,
           borderRadius: 16,
-          boxShadow: "0 15px 50px rgba(15,50,90,.20)"
+          boxShadow: "0 15px 50px rgba(15,50,90,.20)",
         }}
       >
-        <header style={{
-          padding: "22px 30px",
-          borderBottom: `1px solid ${C.border}`,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center"
-        }}>
-          <h2 style={{
-            fontSize: 21,
-            fontWeight: 700,
-            color: C.ink,
-            margin: 0
-          }}>
+        <header
+          style={{
+            padding: "22px 30px",
+            borderBottom: `1px solid ${C.border}`,
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <h2
+            style={{
+              fontSize: 21,
+              fontWeight: 700,
+              color: C.ink,
+              margin: 0,
+            }}
+          >
             {title}
           </h2>
 
@@ -286,23 +300,23 @@ export function Modal({ title, onClose, children, footer }) {
               background: "none",
               color: C.muted,
               cursor: "pointer",
-              fontSize: 27
+              fontSize: 27,
             }}
           >
             ×
           </button>
         </header>
 
-        <div style={{ padding: 30 }}>
-          {children}
-        </div>
+        <div style={{ padding: 30 }}>{children}</div>
 
         {footer && (
-          <footer style={{
-            display: "flex",
-            gap: 16,
-            padding: "0 30px 30px"
-          }}>
+          <footer
+            style={{
+              display: "flex",
+              gap: 16,
+              padding: "0 30px 30px",
+            }}
+          >
             {footer}
           </footer>
         )}
@@ -312,13 +326,13 @@ export function Modal({ title, onClose, children, footer }) {
 }
 
 export function Graph({
-  points = [39,42,45,43,48,50,49,55,62,77,91,85,77],
+  points = [39, 42, 45, 43, 48, 50, 49, 55, 62, 77, 91, 85, 77],
   threshold = 75,
-  hot = 10
+  hot = 10,
 }) {
-  let arr = points.map(
-    (v,i) => `${12+i*715/(points.length-1)},${260-v*2.25}`
-  ).join(" ");
+  let arr = points
+    .map((v, i) => `${12 + (i * 715) / (points.length - 1)},${260 - v * 2.25}`)
+    .join(" ");
 
   return (
     <svg
@@ -332,19 +346,14 @@ export function Graph({
 
       <line
         x1="12"
-        y1={260-threshold*2.25}
+        y1={260 - threshold * 2.25}
         x2="728"
-        y2={260-threshold*2.25}
+        y2={260 - threshold * 2.25}
         stroke="#a8bcd4"
         strokeDasharray="6 6"
       />
 
-      <text
-        x="20"
-        y={251-threshold*2.25}
-        fill="#66809f"
-        fontSize="15"
-      >
+      <text x="20" y={251 - threshold * 2.25} fill="#66809f" fontSize="15">
         umbral
       </text>
 
@@ -361,8 +370,8 @@ export function Graph({
 
       <circle
         className="anim-punto"
-        cx={12+hot*715/(points.length-1)}
-        cy={260-points[hot]*2.25}
+        cx={12 + (hot * 715) / (points.length - 1)}
+        cy={260 - points[hot] * 2.25}
         r="10"
         fill="none"
         stroke="#ef4444"
@@ -371,39 +380,43 @@ export function Graph({
 
       <text
         className="anim-fade"
-        x={12+hot*715/(points.length-1)-20}
-        y={235-points[hot]*2.25}
+        x={12 + (hot * 715) / (points.length - 1) - 20}
+        y={235 - points[hot] * 2.25}
         fill="#dc3535"
         fontSize="15"
       >
         anomalía
       </text>
 
-      <text x="12" y="290" fill="#66809f">10:00</text>
-      <text x="365" y="290" fill="#66809f">10:30</text>
-      <text x="728" y="290" textAnchor="end" fill="#66809f">11:00</text>
+      <text x="12" y="290" fill="#66809f">
+        10:00
+      </text>
+      <text x="365" y="290" fill="#66809f">
+        10:30
+      </text>
+      <text x="728" y="290" textAnchor="end" fill="#66809f">
+        11:00
+      </text>
     </svg>
   );
 }
 
 export function Acciones({ children }) {
   return (
-    <div style={{
-      display: "flex",
-      flexWrap: "wrap",
-      gap: 14,
-      marginTop: 25
-    }}>
+    <div
+      style={{
+        display: "flex",
+        flexWrap: "wrap",
+        gap: 14,
+        marginTop: 25,
+      }}
+    >
       {children}
     </div>
   );
 }
 
-export function descargar(
-  nombre,
-  texto,
-  tipo = "text/csv;charset=utf-8"
-) {
+export function descargar(nombre, texto, tipo = "text/csv;charset=utf-8") {
   let blob = new Blob([texto], { type: tipo });
   let url = URL.createObjectURL(blob);
   let a = document.createElement("a");

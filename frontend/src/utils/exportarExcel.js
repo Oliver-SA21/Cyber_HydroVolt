@@ -3,27 +3,27 @@ import XLSX from "xlsx-js-style";
 // Paleta de colores por módulo (puedes ajustar los códigos hex a los de tu CSS)
 const TEMAS = {
   monitoreo: {
-    primario: "0284C7",   // Azul monitoreo
+    primario: "0284C7", // Azul monitoreo
     secundario: "F0F9FF", // Fondo fila par suave
     borde: "BAE6FD",
   },
   ciberseguridad: {
-    primario: "059669",   // Verde esmeralda
+    primario: "059669", // Verde esmeralda
     secundario: "ECFDF5",
     borde: "A7F3D0",
   },
   ia: {
-    primario: "7C3AED",   // Morado IA
+    primario: "7C3AED", // Morado IA
     secundario: "F5F3FF",
     borde: "DDD6FE",
   },
   alertas: {
-    primario: "B82E2E",   // Rojo alerta (el mismo de tu tile #b82e2e)
+    primario: "B82E2E", // Rojo alerta (el mismo de tu tile #b82e2e)
     secundario: "FEF2F2",
     borde: "FECACA",
   },
   default: {
-    primario: "1E293B",   // Gris oscuro elegante
+    primario: "1E293B", // Gris oscuro elegante
     secundario: "F8FAFC",
     borde: "CBD5E1",
   },
@@ -79,8 +79,8 @@ export function exportarExcel({
     const fondoFila = alerta
       ? "FEE2E2" // Rojo claro si supera el umbral
       : rowIdx % 2 === 1
-      ? tema.secundario
-      : "FFFFFF";
+        ? tema.secundario
+        : "FFFFFF";
 
     columnas.forEach((col, colIdx) => {
       const celdaRef = XLSX.utils.encode_cell({ r, c: colIdx });
@@ -109,7 +109,7 @@ export function exportarExcel({
   ws["!cols"] = columnas.map((col) => {
     const maxLargo = Math.max(
       col.length,
-      ...datos.map((fila) => String(fila[col] ?? "").length)
+      ...datos.map((fila) => String(fila[col] ?? "").length),
     );
     return { wch: maxLargo + 6 };
   });

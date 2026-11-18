@@ -136,7 +136,7 @@ export default function CentroAlertas({ onNavigate }) {
       `${a.id} ${a.evento}`.toLowerCase().includes(texto.toLowerCase()) &&
       (!riesgo || a.riesgo === riesgo) &&
       (!tipo || a.tipo === tipo) &&
-      (!estado || a.estado === estado)
+      (!estado || a.estado === estado),
   );
 
   const vistaPrincipal = () => {
@@ -196,14 +196,14 @@ export default function CentroAlertas({ onNavigate }) {
               <Metrica
                 label="Riesgo alto"
                 value={String(
-                  abiertas.filter((a) => a.riesgo === "Alta").length
+                  abiertas.filter((a) => a.riesgo === "Alta").length,
                 )}
                 color="#bd3434"
               />
               <Metrica
                 label="Ciberseguridad"
                 value={String(
-                  abiertas.filter((a) => a.tipo === "Ciber").length
+                  abiertas.filter((a) => a.tipo === "Ciber").length,
                 )}
               />
               <Metrica
@@ -338,42 +338,38 @@ export default function CentroAlertas({ onNavigate }) {
                             >
                               {t}
                             </th>
-                          )
+                          ),
                         )}
                       </tr>
                     </thead>
 
                     <tbody>
-                      {filtradas
-                        .slice(pagina * 8, pagina * 8 + 8)
-                        .map((a) => (
-                          <tr
-                            key={a.id}
-                            onClick={() => setSeleccion(a.id)}
-                            onDoubleClick={() => abrirDetalle(a.id)}
-                            style={{
-                              cursor: "pointer",
-                              background:
-                                a.id === seleccion ? "#e6f2ff" : "white",
-                              transition: "background-color .25s",
-                              borderBottom: `1px solid ${C.border}`,
-                            }}
-                          >
-                            {[a.id, a.evento, a.tipo].map((v, i) => (
-                              <td key={i} style={{ padding: "16px 15px" }}>
-                                {v}
-                              </td>
-                            ))}
-
-                            <td style={{ padding: "16px 15px" }}>
-                              <Etiqueta valor={a.riesgo} />
+                      {filtradas.slice(pagina * 8, pagina * 8 + 8).map((a) => (
+                        <tr
+                          key={a.id}
+                          onClick={() => setSeleccion(a.id)}
+                          onDoubleClick={() => abrirDetalle(a.id)}
+                          style={{
+                            cursor: "pointer",
+                            background:
+                              a.id === seleccion ? "#e6f2ff" : "white",
+                            transition: "background-color .25s",
+                            borderBottom: `1px solid ${C.border}`,
+                          }}
+                        >
+                          {[a.id, a.evento, a.tipo].map((v, i) => (
+                            <td key={i} style={{ padding: "16px 15px" }}>
+                              {v}
                             </td>
+                          ))}
 
-                            <td style={{ padding: "16px 15px" }}>
-                              {a.estado}
-                            </td>
-                          </tr>
-                        ))}
+                          <td style={{ padding: "16px 15px" }}>
+                            <Etiqueta valor={a.riesgo} />
+                          </td>
+
+                          <td style={{ padding: "16px 15px" }}>{a.estado}</td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
 
@@ -506,24 +502,15 @@ export default function CentroAlertas({ onNavigate }) {
                       Reconocer alerta
                     </button>
 
-                    <button
-                      style={btn}
-                      onClick={() => iniciarModal("escalar")}
-                    >
+                    <button style={btn} onClick={() => iniciarModal("escalar")}>
                       Escalar a Ciberseguridad
                     </button>
 
-                    <button
-                      style={btn}
-                      onClick={() => iniciarModal("falso")}
-                    >
+                    <button style={btn} onClick={() => iniciarModal("falso")}>
                       Marcar como falso positivo
                     </button>
 
-                    <button
-                      style={btn}
-                      onClick={() => abrirDetalle(actual.id)}
-                    >
+                    <button style={btn} onClick={() => abrirDetalle(actual.id)}>
                       Ver detalle completo
                     </button>
                   </div>

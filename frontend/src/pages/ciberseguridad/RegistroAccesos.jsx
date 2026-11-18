@@ -16,10 +16,15 @@ export default function RegistroAccesos({ onBack, onIp }) {
         (x.user + " " + x.ip).toLowerCase().includes(q.toLowerCase()) &&
         (res === "todos" || x.result === res) &&
         (usr === "todos" || x.user === usr) &&
-        (date === "todos" || x.date.startsWith(date))
+        (date === "todos" || x.date.startsWith(date)),
     );
     if (!orden.k) return filtradas;
-    return [...filtradas].sort((a, b) => String(a[orden.k]).localeCompare(String(b[orden.k]), "es", { numeric: true }) * orden.d);
+    return [...filtradas].sort(
+      (a, b) =>
+        String(a[orden.k]).localeCompare(String(b[orden.k]), "es", {
+          numeric: true,
+        }) * orden.d,
+    );
   }, [q, res, usr, date, orden]);
 
   const handleExport = () => {
@@ -36,13 +41,15 @@ export default function RegistroAccesos({ onBack, onIp }) {
       nombreArchivo: "registro_accesos_simulado",
       nombreHoja: "Registro Accesos",
       modulo: "ciberseguridad",
-      esCritico: (fila) => fila.Resultado === "Bloqueado" || fila.Resultado === "Fallido",
+      esCritico: (fila) =>
+        fila.Resultado === "Bloqueado" || fila.Resultado === "Fallido",
     });
   };
 
   const pages = Math.max(1, Math.ceil(rows.length / 7));
   const visible = rows.slice(page * 7, page * 7 + 7);
-  const hayFiltros = q || res !== "todos" || usr !== "todos" || date !== "todos";
+  const hayFiltros =
+    q || res !== "todos" || usr !== "todos" || date !== "todos";
 
   const ordenar = (k) => {
     setOrden((o) => (o.k === k ? { k, d: -o.d } : { k, d: 1 }));
@@ -50,10 +57,16 @@ export default function RegistroAccesos({ onBack, onIp }) {
   };
 
   const th = (k, etiqueta) => (
-    <th aria-sort={orden.k === k ? (orden.d === 1 ? "ascending" : "descending") : "none"}>
+    <th
+      aria-sort={
+        orden.k === k ? (orden.d === 1 ? "ascending" : "descending") : "none"
+      }
+    >
       <button type="button" className="cy-sort" onClick={() => ordenar(k)}>
         {etiqueta}
-        <span aria-hidden="true">{orden.k === k ? (orden.d === 1 ? " ▲" : " ▼") : " ↕"}</span>
+        <span aria-hidden="true">
+          {orden.k === k ? (orden.d === 1 ? " ▲" : " ▼") : " ↕"}
+        </span>
       </button>
     </th>
   );
@@ -166,13 +179,18 @@ export default function RegistroAccesos({ onBack, onIp }) {
         </div>
         <div className="cy-pagination">
           <span>
-            Mostrando {rows.length ? page * 7 + 1 : 0}–{Math.min((page + 1) * 7, rows.length)} de {rows.length} accesos simulados
+            Mostrando {rows.length ? page * 7 + 1 : 0}–
+            {Math.min((page + 1) * 7, rows.length)} de {rows.length} accesos
+            simulados
           </span>
           <div>
             <button disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
               Anterior
             </button>
-            <button disabled={page >= pages - 1} onClick={() => setPage((p) => p + 1)}>
+            <button
+              disabled={page >= pages - 1}
+              onClick={() => setPage((p) => p + 1)}
+            >
               Siguiente
             </button>
           </div>

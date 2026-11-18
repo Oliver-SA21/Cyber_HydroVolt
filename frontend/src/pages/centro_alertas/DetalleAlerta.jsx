@@ -1,20 +1,17 @@
-
 import { useState } from "react";
-import {
-  Cabecera, Barra, Graph, btn, panel, C
-} from "./UI.jsx";
+import { Cabecera, Barra, Graph, btn, panel, C } from "./UI.jsx";
 
 export default function DetalleAlerta({
   alerta,
   onBack,
   onActualizar,
   onModal,
-  onNavigate
+  onNavigate,
 }) {
   const [nota, setNota] = useState(alerta.nota || "");
   const [status, setStatus] = useState(alerta.estado || "Nueva");
 
-  const guardarEstado = v => {
+  const guardarEstado = (v) => {
     setStatus(v);
     onActualizar({ estado: v });
   };
@@ -30,8 +27,8 @@ export default function DetalleAlerta({
     status === "Revisión"
       ? "En revisión por el analista"
       : status === "Cerrada"
-      ? "Alerta cerrada"
-      : "Pendiente de reconocimiento";
+        ? "Alerta cerrada"
+        : "Pendiente de reconocimiento";
 
   return (
     <>
@@ -46,7 +43,7 @@ export default function DetalleAlerta({
         style={{
           display: "grid",
           gridTemplateColumns: "1.6fr 1fr",
-          gap: 22
+          gap: 22,
         }}
       >
         <div>
@@ -64,11 +61,13 @@ export default function DetalleAlerta({
               Eventos relacionados
             </h2>
 
-            {(alerta.eventos || [
-              ["14:06", "Lectura fuera de rango", "Sensor S5"],
-              ["14:05", "Variación de presión", "Sensor S3"],
-              ["14:02", "Sin accesos sospechosos", "Red industrial"]
-            ]).map((x, i) => (
+            {(
+              alerta.eventos || [
+                ["14:06", "Lectura fuera de rango", "Sensor S5"],
+                ["14:05", "Variación de presión", "Sensor S3"],
+                ["14:02", "Sin accesos sospechosos", "Red industrial"],
+              ]
+            ).map((x, i) => (
               <div
                 key={i}
                 style={{
@@ -77,7 +76,7 @@ export default function DetalleAlerta({
                   flexWrap: "wrap",
                   gap: 12,
                   borderBottom: `1px solid ${C.border}`,
-                  padding: "15px 0"
+                  padding: "15px 0",
                 }}
               >
                 <span style={{ color: C.muted }}>{x[0]}</span>
@@ -88,14 +87,12 @@ export default function DetalleAlerta({
           </section>
 
           <section style={panel}>
-            <h2 style={{ fontSize: 19, fontWeight: 600 }}>
-              Línea de tiempo
-            </h2>
+            <h2 style={{ fontSize: 19, fontWeight: 600 }}>Línea de tiempo</h2>
 
             {[
               [tiempos[0], "Alerta generada por la IA"],
               [tiempos[1], "Notificada al operador"],
-              [tiempos[2], ultimo]
+              [tiempos[2], ultimo],
             ].map((x, i) => (
               <p key={i}>
                 🔵　<span style={{ color: C.muted }}>{x[0]}</span>　{x[1]}
@@ -109,7 +106,7 @@ export default function DetalleAlerta({
             style={{
               ...panel,
               background: C.gray,
-              marginBottom: 22
+              marginBottom: 22,
             }}
           >
             <h2 style={{ fontSize: 19, fontWeight: 600 }}>
@@ -121,33 +118,31 @@ export default function DetalleAlerta({
             </p>
 
             <Barra label="Falla operativa" value={pF} />
-            <Barra
-              label="Posible ciberataque"
-              value={pC}
-              color="#e74b4b"
-            />
+            <Barra label="Posible ciberataque" value={pC} color="#e74b4b" />
 
             <p style={{ color: C.muted, fontSize: 13 }}>
-              Modelo: {alerta.modelo || "Red neuronal"} ·
-              Confianza {(alerta.confianza ?? 0.93).toFixed(2)}
+              Modelo: {alerta.modelo || "Red neuronal"} · Confianza{" "}
+              {(alerta.confianza ?? 0.93).toFixed(2)}
             </p>
           </section>
 
           <section style={panel}>
-            <div style={{
-              display: "flex",
-              gap: 8,
-              flexWrap: "wrap",
-              marginBottom: 25
-            }}>
-              {["Nueva", "Revisión", "Cerrada"].map(s => (
+            <div
+              style={{
+                display: "flex",
+                gap: 8,
+                flexWrap: "wrap",
+                marginBottom: 25,
+              }}
+            >
+              {["Nueva", "Revisión", "Cerrada"].map((s) => (
                 <button
                   key={s}
                   onClick={() => guardarEstado(s)}
                   style={{
                     ...btn,
                     padding: "9px 13px",
-                    background: status === s ? "#e5f2ff" : "white"
+                    background: status === s ? "#e5f2ff" : "white",
                   }}
                 >
                   {s === "Revisión" ? "En revisión" : s}
@@ -156,24 +151,15 @@ export default function DetalleAlerta({
             </div>
 
             <div style={{ display: "grid", gap: 12 }}>
-              <button
-                style={btn}
-                onClick={() => guardarEstado("Revisión")}
-              >
+              <button style={btn} onClick={() => guardarEstado("Revisión")}>
                 Reconocer alerta
               </button>
 
-              <button
-                style={btn}
-                onClick={() => onModal("escalar")}
-              >
+              <button style={btn} onClick={() => onModal("escalar")}>
                 Escalar a Ciberseguridad
               </button>
 
-              <button
-                style={btn}
-                onClick={() => onModal("falso")}
-              >
+              <button style={btn} onClick={() => onModal("falso")}>
                 Marcar como falso positivo
               </button>
             </div>
@@ -186,7 +172,7 @@ export default function DetalleAlerta({
               Notas del analista
               <textarea
                 value={nota}
-                onChange={e => {
+                onChange={(e) => {
                   setNota(e.target.value);
                   onActualizar({ nota: e.target.value });
                 }}
@@ -198,7 +184,7 @@ export default function DetalleAlerta({
                   border: `1px dashed ${C.border}`,
                   borderRadius: 9,
                   padding: 12,
-                  font: "inherit"
+                  font: "inherit",
                 }}
               />
             </label>
