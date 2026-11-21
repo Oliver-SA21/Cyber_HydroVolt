@@ -1,101 +1,126 @@
+import { useState } from "react";
 
 import {
   Zap,
   UserRound,
   LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 
 import { useAuth } from "../../../context/AuthContext.jsx";
-
 import { obtenerMenuPorRol } from "../../../config/menuConfig.js";
-
 import { getRoleDisplayName } from "../../../constants/roles.js";
 
-export default function Sidebar({
-  activeSection,
-  onNavigate,
-}) {
+import "./Sidebar.css";
+
+export default function Sidebar({ activeSection, onNavigate }) {
   const { usuario, cerrarSesion } = useAuth();
+
+  // Abierto por defecto
+  const [expandido, setExpandido] = useState(true);
 
   if (!usuario) return null;
 
-  // Opciones permitidas para el rol actual
-  // La pantalla Usuarios todavía no está implementada.
-  const menuItems = obtenerMenuPorRol(usuario.rol)
-    .filter((item) => item.section !== "usuarios");
+  const menuItems = obtenerMenuPorRol(usuario.rol).filter(
+    (item) => item.section !== "usuarios",
+  );
 
   return (
-    <aside className="ch-sidebar">
-      <div className="ch-brand">
-        <span className="ch-brand-logo">
-          <Zap
-            size={27}
-            fill="currentColor"
-            strokeWidth={1.7}
-          />
-        </span>
+    <aside
+      className={`ch-sidebar ${
+        expandido ? "ch-sidebar-expanded" : "ch-sidebar-collapsed"
+      }`}
+      aria-label="Barra lateral de navegación"
+    >
+      {/* ENCABEZADO */}
+      <div className="ch-sidebar-header">
+        <div className="ch-sidebar-brand">
+          <span className="ch-sidebar-logo">
+            <Zap size={23} fill="currentColor" strokeWidth={1.7} />
+          </span>
 
-        <span>Cyber-HydroVolt</span>
+          <span className="ch-sidebar-label ch-sidebar-brand-name">
+            Cyber-HydroVolt
+          </span>
+        </div>
+
+        <button
+          type="button"
+          className="ch-sidebar-toggle"
+          onClick={() => setExpandido((actual) => !actual)}
+          aria-label={expandido ? "Contraer menú" : "Expandir menú"}
+          aria-expanded={expandido}
+          title={expandido ? "Contraer menú" : "Expandir menú"}
+        >
+          {expandido ? (
+            <PanelLeftClose size={21} />
+          ) : (
+            <PanelLeftOpen size={21} />
+          )}
+        </button>
       </div>
 
-      <nav
-        className="ch-nav"
-        aria-label="Menú principal"
-      >
+      {/* NAVEGACIÓN */}
+      <nav className="ch-sidebar-nav" aria-label="Menú principal">
         {menuItems.map((item) => {
           const Icon = item.icon;
+
+          const activo =
+            activeSection === item.label || activeSection === item.section;
 
           return (
             <button
               key={item.section}
               type="button"
-              className={`ch-nav-button ${
-                activeSection === item.label
-                  ? "is-active"
-                  : ""
-              }`}
+              className={`ch-sidebar-item ${activo ? "is-active" : ""}`}
               onClick={() => onNavigate(item.label)}
+              title={!expandido ? item.label : undefined}
+              aria-label={item.label}
+              aria-current={activo ? "page" : undefined}
             >
-              <Icon
-                size={21}
-                strokeWidth={1.9}
-              />
+              <span className="ch-sidebar-icon">
+                <Icon size={21} strokeWidth={1.9} />
+              </span>
 
-              <span>{item.label}</span>
+              <span className="ch-sidebar-label ch-sidebar-item-label">
+                {item.label}
+              </span>
             </button>
           );
         })}
       </nav>
 
-      <div className="ch-profile">
-        <div className="ch-user-row">
-          <span className="ch-avatar">
-            <UserRound size={25} />
+      {/* PERFIL */}
+      <div className="ch-sidebar-footer">
+        <div className="ch-sidebar-user">
+          <span className="ch-sidebar-avatar">
+            <UserRound size={22} />
           </span>
 
-          <div>
-            <strong>
-              {usuario.nombre || "Usuario"}
-            </strong>
-
-            <small>
-              Rol: {getRoleDisplayName(usuario.rol)}
-            </small>
+          <div className="ch-sidebar-label ch-sidebar-user-info">
+            <strong>{usuario.nombre || "Usuario"}</strong>
+            <small>{getRoleDisplayName(usuario.rol)}</small>
           </div>
         </div>
 
-        <small className="ch-online">
-          <span className="ch-live-dot" />
+        <div className="ch-sidebar-label ch-sidebar-online">
+          <span className="ch-sidebar-online-dot" />
           Sistema operativo
-        </small>
+        </div>
 
         <button
-          className="ch-logout"
           type="button"
+          className="ch-sidebar-logout"
           onClick={cerrarSesion}
+          title="Cerrar sesión"
+          aria-label="Cerrar sesión"
         >
-          <LogOut size={16} />
-          Cerrar sesión
+          <span className="ch-sidebar-icon">
+            <LogOut size={20} />
+          </span>
+
+          <span className="ch-sidebar-label">Cerrar sesión</span>
         </button>
       </div>
     </aside>

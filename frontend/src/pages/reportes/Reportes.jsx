@@ -279,7 +279,7 @@ export default function Reportes({ onNavigate }) {
   };
 
   return (
-    <div className="anim-scope" style={{ fontSize: 17 }}>
+    <div className="anim-scope ch-page-shell" style={{ fontSize: 17 }}>
       <div className="anim-vista" key={vista}>
         {contenido()}
       </div>

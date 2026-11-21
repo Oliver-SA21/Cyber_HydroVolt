@@ -1,0 +1,40 @@
+
+/* =========================================
+   CYBER-HYDROVOLT - APP LAYOUT
+   Distribución compartida
+========================================= */
+
+.ch-app-layout,
+.ch-app-layout * {
+  box-sizing: border-box;
+}
+
+.ch-app-layout {
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+
+  color: #172e53;
+  background: var(--ch-background, #f2f7fe);
+
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+
+/* Contenido principal de todas las pantallas */
+
+.ch-app-content {
+  flex: 1;
+  min-width: 0;
+
+  padding:
+    var(--ch-page-padding-y, 28px)
+    var(--ch-page-padding-x, 30px);
+
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      #d7e9ff 0%,
+      transparent 28%
+    ),
+    var(--ch-background, #f2f7fe);
+}

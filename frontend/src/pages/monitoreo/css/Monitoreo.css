@@ -9,7 +9,7 @@
 }
 .mon-root {
   width: 100%;
-  max-width: 1480px;
+  max-width: var(--ch-content-max-width, 1600px);
   margin: 0 auto;
   color: #17335b;
   font-family: inherit;
@@ -32,10 +32,10 @@
   align-items: flex-start;
   gap: 20px;
   flex-wrap: wrap;
-  margin: 0 4px 24px;
+  margin: 0 4px var(--ch-heading-gap, 27px);
 }
 .mon-head h1 {
-  font-size: 36px;
+  font-size: var(--ch-title-size, 38px);
   line-height: 1.2;
   letter-spacing: -1.1px;
   font-weight: 800;
@@ -52,7 +52,7 @@
   gap: 9px;
   margin: 0;
   color: #587198;
-  font-size: 16px;
+  font-size: var(--ch-subtitle-size, 16px);
 }
 .mon-sub svg {
   color: #1b75d3;

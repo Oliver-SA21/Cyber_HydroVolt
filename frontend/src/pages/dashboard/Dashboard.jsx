@@ -17,7 +17,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 
-import Sidebar from "../../components/layout/Sidebar/Sidebar.jsx";
+import AppLayout from "../../components/layout/AppLayout/AppLayout.jsx";
 
 import { obtenerMenuPorRol } from "../../config/menuConfig.js";
 
@@ -256,10 +256,7 @@ export default function Dashboard({ onLogout, usuario }) {
   };
 
   return (
-    <div className="ch-app">
-      <Sidebar activeSection={activeSection} onNavigate={irMenu} />
-
-      <main className="ch-main">
+    <AppLayout activeSection={activeSection} onNavigate={irMenu}>
         {activeSection === "Dashboard" && detalle === "riesgo" ? (
           <NivelRiesgo onBack={irDashboard} onNavigate={irMenu} />
         ) : activeSection === "Dashboard" && detalle === "embalse" ? (
@@ -512,7 +509,6 @@ export default function Dashboard({ onLogout, usuario }) {
             </div>
           </>
         )}
-      </main>
 
       {alertasAbiertas && (
         <AlertasAbiertas
@@ -520,6 +516,6 @@ export default function Dashboard({ onLogout, usuario }) {
           onNavigate={irMenu}
         />
       )}
-    </div>
+    </AppLayout>
   );
 }
