@@ -150,7 +150,7 @@ export default function CentroAlertas({ onNavigate }) {
   };
 
   return (
-    <div className="anim-scope" style={{ fontSize: 17 }}>
+    <div className="anim-scope ch-page-shell" style={{ fontSize: 17 }}>
       <div className="anim-vista" key={vista}>
         {vista === "reglas" ? (
           <ReglasNotificaciones onBack={vistaPrincipal} />

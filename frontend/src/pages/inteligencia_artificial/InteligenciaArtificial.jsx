@@ -36,9 +36,11 @@ export default function InteligenciaArtificial({onNavigate}){
  .ia-root,.ia-root *{box-sizing:border-box}
  .ia-root{
   width:100%;
+  max-width:var(--ch-content-max-width,1600px);
+  margin:0 auto;
   color:#102f55;
   font-family:"Segoe UI",Arial,Helvetica,sans-serif;
-  font-size:14px;
+  font-size:15px;
  }
 
  .ia-root button,.ia-root input,.ia-root select{
@@ -50,8 +52,9 @@ export default function InteligenciaArtificial({onNavigate}){
  .ia-root h1,.ia-root h2{font-weight:400}
 
  .ia-root h1{
-  font-size:27px;
-  font-weight:750;
+  font-size:var(--ch-title-size,38px);
+  line-height:1.2;
+  font-weight:800;
   color:#102f55;
   letter-spacing:-.5px;
   margin:0;
@@ -69,7 +72,7 @@ export default function InteligenciaArtificial({onNavigate}){
   align-items:center;
   justify-content:space-between;
   gap:15px;
-  margin:0 0 8px;
+  margin:0 4px var(--ch-heading-gap,27px);
   flex-wrap:wrap;
  }
 

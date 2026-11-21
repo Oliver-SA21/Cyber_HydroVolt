@@ -51,26 +51,9 @@ export const blueBtn = {
 
 export function Cabecera({ titulo, subtitulo, onBack, badge }) {
   return (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        gap: 16,
-        marginBottom: 25,
-        flexWrap: "wrap",
-      }}
-    >
+    <div className="ch-shared-header">
       <div>
-        <h1
-          style={{
-            fontSize: 27,
-            fontWeight: 750,
-            color: C.ink,
-            margin: 0,
-            letterSpacing: "-.6px",
-          }}
-        >
+        <h1 className="ch-shared-header-title">
           {onBack ? (
             <>
               <button
@@ -96,13 +79,7 @@ export function Cabecera({ titulo, subtitulo, onBack, badge }) {
         </h1>
 
         {subtitulo && (
-          <p
-            style={{
-              color: C.muted,
-              fontSize: 13,
-              margin: "6px 0 0",
-            }}
-          >
+          <p className="ch-shared-header-subtitle" style={{ margin: 0 }}>
             {subtitulo}
           </p>
         )}
