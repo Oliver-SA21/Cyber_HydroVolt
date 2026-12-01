@@ -13,6 +13,7 @@ from pydantic import (
     ConfigDict,
     Field,
     PlainSerializer,
+    WithJsonSchema,
     field_validator,
     model_validator,
 )
@@ -38,6 +39,9 @@ Timestamp = Annotated[
 
 Severity = Literal["info", "low", "medium", "high", "critical"]
 AlertRisk = Literal["low", "medium", "high", "critical"]
+# Approved user roles. Single source of truth for the API contract; the router
+# still validates against ``security.ALLOWED_ROLES`` derived from this literal.
+Role = Literal["admin", "admin_tic", "operator"]
 AlertStatus = Literal["pending", "under_investigation", "attended"]
 DeviceStatus = Literal["active", "inactive", "maintenance"]
 AnomalyStatus = Literal["new", "reviewed", "dismissed"]
@@ -113,13 +117,15 @@ class UserCreate(StrictModel):
     username: str = Field(min_length=3, max_length=80)
     password: str = Field(min_length=12, max_length=128)
     display_name: str = Field(min_length=1, max_length=120)
-    roles: list[str] = Field(min_length=1)
+    roles: list[Role] = Field(min_length=1)
 
 
 class UserPatch(StrictModel):
-    display_name: str | None = Field(default=None, max_length=120)
-    is_active: bool | None = None
-    roles: list[str] | None = None
+    # Non-nullable per the canonical contract: an explicit ``null`` must be a
+    # 422 instead of a silent no-op. Omission still means "no change".
+    display_name: str = Field(default=None, max_length=120)
+    is_active: bool = Field(default=None)
+    roles: list[Role] = Field(default=None)
 
     @model_validator(mode="after")
     def at_least_one(self):
@@ -153,14 +159,15 @@ class DeviceList(ORMModel):
 class DeviceCreate(StrictModel):
     code: str = Field(min_length=1, max_length=64)
     name: str = Field(min_length=1, max_length=120)
-    description: str | None = Field(default=None, max_length=500)
+    description: str = Field(default=None, max_length=500)
     status: DeviceStatus = "active"
 
 
 class DevicePatch(StrictModel):
-    name: str | None = Field(default=None, max_length=120)
+    # ``description`` is the only nullable field: it can be cleared explicitly.
+    name: str = Field(default=None, max_length=120)
     description: str | None = Field(default=None, max_length=500)
-    status: DeviceStatus | None = None
+    status: DeviceStatus = Field(default=None)
 
     @model_validator(mode="after")
     def at_least_one(self):
@@ -200,8 +207,8 @@ class SensorCreate(StrictModel):
 
 
 class SensorPatch(StrictModel):
-    name: str | None = Field(default=None, max_length=120)
-    status: DeviceStatus | None = None
+    name: str = Field(default=None, max_length=120)
+    status: DeviceStatus = Field(default=None)
 
     @model_validator(mode="after")
     def at_least_one(self):
@@ -219,7 +226,7 @@ class MeasurementInput(StrictModel):
     value: float
     unit: str
     source_id: str = Field(min_length=1, max_length=128)
-    sequence: int | None = Field(default=None, ge=0)
+    sequence: int = Field(default=None, ge=0)
 
     @field_validator("value")
     @classmethod
@@ -230,7 +237,16 @@ class MeasurementInput(StrictModel):
 
 
 class MeasurementBatch(StrictModel):
-    measurements: list[MeasurementInput] = Field(min_length=1, max_length=500)
+    """Batch envelope. Only the envelope is validated here.
+
+    Each item is validated individually by ``ingest_measurements`` against
+    ``MeasurementInput`` so that one bad record cannot reject the others; the
+    documented item schema is ``MeasurementInput`` (inlined in the schema).
+    """
+
+    measurements: list[
+        Annotated[Any, WithJsonSchema(MeasurementInput.model_json_schema())]
+    ] = Field(min_length=1, max_length=500)
 
 
 class MeasurementOut(ORMModel):
@@ -254,11 +270,43 @@ class MeasurementList(ORMModel):
     page: Page
 
 
+class RecordRef(BaseModel):
+    """Position of a record inside the submitted batch (0-based)."""
+
+    index: int
+    sensor_id: str | None = None
+    source_id: str | None = None
+
+
+class RecordIssue(RecordRef):
+    """A record that was not persisted, with a machine code and a reason."""
+
+    code: str
+    reason: str
+
+
 class BatchResultData(BaseModel):
+    """Per-record outcome of a telemetry batch.
+
+    Every submitted record lands in exactly one bucket:
+
+    * ``accepted``: confirmed persisted in PostgreSQL (``measurement_ids``).
+    * ``pending``: valid, kept in the local spool, NOT yet in PostgreSQL.
+    * ``duplicates``: already stored or repeated in the batch; skipped.
+    * ``rejected``: invalid; never stored.
+    * ``not_stored``: valid but could not be kept anywhere (retry later).
+    """
+
     accepted: int
     duplicates: int
     rejected: int
     measurement_ids: list[uuid.UUID]
+    pending: int = 0
+    not_stored: int = 0
+    rejections: list[RecordIssue] = Field(default_factory=list)
+    duplicate_items: list[RecordIssue] = Field(default_factory=list)
+    pending_items: list[RecordRef] = Field(default_factory=list)
+    unstored_items: list[RecordIssue] = Field(default_factory=list)
 
 
 class BatchResult(BaseModel):
@@ -273,9 +321,10 @@ class EventBase(StrictModel):
     occurred_at: Timestamp
     severity: Severity
     description: str = Field(min_length=1, max_length=2000)
-    source: str | None = Field(default=None, max_length=128)
-    device_id: uuid.UUID | None = None
-    metadata: dict[str, Any] | None = None
+    # Non-nullable in the canonical contract; omission means "not provided".
+    source: str = Field(default=None, max_length=128)
+    device_id: uuid.UUID = Field(default=None)
+    metadata: dict[str, Any] = Field(default=None)
 
 
 class EventCreate(EventBase):
@@ -356,7 +405,7 @@ class AlertList(ORMModel):
 
 class AlertPatch(StrictModel):
     status: Literal["under_investigation", "attended"]
-    resolution_note: str | None = Field(default=None, min_length=1, max_length=1000)
+    resolution_note: str = Field(default=None, min_length=1, max_length=1000)
 
 
 class AlertStatusChangeOut(ORMModel):
@@ -401,7 +450,7 @@ class ReportCreate(StrictModel):
     report_type: ReportType
     from_: Timestamp = Field(alias="from")
     to: Timestamp
-    filters: dict[str, Any] | None = None
+    filters: dict[str, Any] = Field(default=None)
     format: ReportFormat = "json"
 
     @model_validator(mode="after")

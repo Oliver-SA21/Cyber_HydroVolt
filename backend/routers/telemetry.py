@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -15,12 +15,17 @@ from ..models import Measurement, Sensor, User
 from ..routers.common import Pagination, pagination, validate_range
 from ..schemas import (
     BatchResult,
+    ErrorResponse,
     MeasurementBatch,
     MeasurementEnvelope,
     MeasurementList,
     MeasurementOut,
 )
-from ..security import get_current_user, require_roles
+from ..security import (
+    TelemetryPrincipal,
+    get_current_user,
+    get_telemetry_principal,
+)
 from ..services.telemetry import ingest_measurements
 
 router = APIRouter(prefix="/telemetry", tags=["telemetry"])
@@ -31,14 +36,39 @@ router = APIRouter(prefix="/telemetry", tags=["telemetry"])
     response_model=BatchResult,
     status_code=status.HTTP_202_ACCEPTED,
     operation_id="TEL-01",
+    responses={
+        503: {
+            "model": BatchResult | ErrorResponse,
+            "description": (
+                "Hay registros válidos que no se pudieron guardar ni en PostgreSQL ni en el "
+                "spool (`data.not_stored` > 0), o la base de datos no está disponible. "
+                "Reintentar el lote es seguro: es idempotente por (sensor_id, source_id)."
+            ),
+        }
+    },
 )
 def ingest_batch(
     payload: MeasurementBatch,
     request: Request,
+    response: Response,
     db: Session = Depends(get_db),
-    _: User = Depends(require_roles("admin", "operator")),
+    principal: TelemetryPrincipal = Depends(get_telemetry_principal),
 ) -> BatchResult:
-    result = ingest_measurements(db, payload, request.app.state.settings)
+    settings = request.app.state.settings
+    result = ingest_measurements(
+        db,
+        payload,
+        settings,
+        principal=principal,
+        mongo_store=getattr(request.app.state, "mongo_store", None),
+        spool=getattr(request.app.state, "telemetry_spool", None),
+    )
+    if result.not_stored:
+        # Valid records that nothing could keep: the client must retry them.
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+        response.headers["Retry-After"] = str(
+            max(1, int(settings.telemetry_spool_replay_seconds))
+        )
     return BatchResult(data=result)
 
 

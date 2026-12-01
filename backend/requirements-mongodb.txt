@@ -1,0 +1,5 @@
+# Optional MongoDB driver for the complementary document store.
+# Install only when CHV_MONGODB_URI points to a real server:
+#   .venv\Scripts\python.exe -m pip install -r backend/requirements-mongodb.txt
+# The API works with PostgreSQL only when this file is not installed.
+pymongo>=4.9,<5

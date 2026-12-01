@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
+import asyncio
 import csv
 import io
+import logging
 import uuid
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from ..models import Alert, Anomaly, Event, Measurement, Report, Sensor
 from ..schemas import AlertOut, AnomalyOut, EventOut, MeasurementOut
+
+logger = logging.getLogger(__name__)
 
 
 def _dump(model) -> dict:
@@ -92,8 +96,17 @@ def _to_csv(rows: list[dict]) -> str:
 
 
 def generate_report(db: Session, report: Report) -> Report:
-    report.status = "running"
+    # Claim the task atomically. A background task and the queue worker may see
+    # the same report; only the first conditional update from ``queued`` wins.
+    claimed = db.execute(
+        update(Report)
+        .where(Report.id == report.id, Report.status == "queued")
+        .values(status="running")
+    ).rowcount
     db.commit()
+    if not claimed:
+        db.refresh(report)
+        return report
     try:
         rows = _rows_for(db, report)
         if report.format == "csv":
@@ -111,3 +124,52 @@ def generate_report(db: Session, report: Report) -> Report:
     db.commit()
     db.refresh(report)
     return report
+
+
+def recover_reports(factory) -> int:
+    """Return interrupted reports to ``queued`` after a restart.
+
+    A report that was ``running`` when the process stopped cannot still be
+    running; it is requeued, not deleted. Completed results are untouched.
+    """
+    db: Session = factory()
+    try:
+        rows = list(db.scalars(select(Report).where(Report.status == "running")))
+        for report in rows:
+            report.status = "queued"
+        db.commit()
+        if rows:
+            logger.info("Requeued %s interrupted report(s)", len(rows))
+        return len(rows)
+    finally:
+        db.close()
+
+
+def process_queued_reports(factory, limit: int = 10) -> int:
+    """Process queued reports. PostgreSQL row locks avoid duplicate workers."""
+    db: Session = factory()
+    try:
+        statement = (
+            select(Report)
+            .where(Report.status == "queued")
+            .order_by(Report.created_at)
+            .limit(limit)
+        )
+        if db.get_bind().dialect.name == "postgresql":
+            statement = statement.with_for_update(skip_locked=True)
+        reports = list(db.scalars(statement))
+        for report in reports:
+            generate_report(db, report)
+        return len(reports)
+    finally:
+        db.close()
+
+
+async def report_worker_loop(app) -> None:
+    interval = app.state.settings.report_poll_seconds
+    while True:
+        try:
+            process_queued_reports(app.state.session_factory)
+        except Exception:  # pragma: no cover - keep the worker alive
+            logger.exception("Unexpected report worker failure")
+        await asyncio.sleep(interval)

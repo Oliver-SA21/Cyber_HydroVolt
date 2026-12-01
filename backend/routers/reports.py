@@ -24,7 +24,7 @@ from ..services.reports import generate_report
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
-require_creator = require_roles("admin", "operator", "analyst")
+require_creator = require_roles("admin", "operator")
 
 
 def _run_report(app, report_id: uuid.UUID) -> None:

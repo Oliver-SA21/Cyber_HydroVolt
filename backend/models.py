@@ -2,7 +2,13 @@
 
 The schema follows ``docs/08_api/modelos_datos.md``. PostgreSQL is the target
 database; SQLite is used only by the automated tests through an in-memory
-engine.
+engine. Database-level checks mirror the documented enums so invalid states
+cannot be persisted by a bug in a router or service.
+
+The physical SQL script in ``docs/09_database/sql`` is a reference asset from
+another branch and is not the schema executed by this API. Choosing the official
+model and mapping UUIDs to its ``SERIAL`` keys remains pending decision 18 in
+``docs/08_api/decisiones_pendientes.md``.
 """
 
 from __future__ import annotations
@@ -13,9 +19,11 @@ from datetime import datetime, timezone
 from sqlalchemy import (
     JSON,
     Boolean,
+    CheckConstraint,
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -43,19 +51,73 @@ class TimestampMixin:
 class User(TimestampMixin, Base):
     __tablename__ = "users"
 
-    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    username: Mapped[str] = mapped_column(String(80), unique=True, index=True, nullable=False)
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    username: Mapped[str] = mapped_column(
+        String(80), unique=True, index=True, nullable=False
+    )
     password_hash: Mapped[str] = mapped_column(Text, nullable=False)
     display_name: Mapped[str] = mapped_column(String(120), nullable=False)
     roles: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_login_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+
+class RevokedToken(Base):
+    """Persisted JWT revocation records."""
+
+    __tablename__ = "revoked_tokens"
+
+    jti: Mapped[str] = mapped_column(String(36), primary_key=True)
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, index=True
+    )
+    revoked_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+
+
+class TechnicalEmitter(TimestampMixin, Base):
+    """Independent technical principal used by simulator bots.
+
+    Bots authenticate with a code plus a secret and receive only the
+    ``telemetry:write`` scope. They never receive a user JWT and never write
+    directly to PostgreSQL or MongoDB. There is deliberately no per-bot
+    administration endpoint; provisioning is done by seed/configuration.
+    """
+
+    __tablename__ = "technical_emitters"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    code: Mapped[str] = mapped_column(
+        String(64), unique=True, index=True, nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    key_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    scopes: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    last_used_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class Device(TimestampMixin, Base):
     __tablename__ = "devices"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('active', 'inactive', 'maintenance')",
+            name="ck_devices_status",
+        ),
+    )
 
-    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     code: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     description: Mapped[str | None] = mapped_column(String(500), nullable=True)
@@ -66,9 +128,17 @@ class Device(TimestampMixin, Base):
 
 class Sensor(TimestampMixin, Base):
     __tablename__ = "sensors"
-    __table_args__ = (UniqueConstraint("device_id", "code", name="uq_sensor_device_code"),)
+    __table_args__ = (
+        UniqueConstraint("device_id", "code", name="uq_sensor_device_code"),
+        CheckConstraint(
+            "status IN ('active', 'inactive', 'maintenance')",
+            name="ck_sensors_status",
+        ),
+    )
 
-    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     device_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("devices.id"), nullable=False, index=True
     )
@@ -86,13 +156,22 @@ class Measurement(Base):
     __tablename__ = "measurements"
     __table_args__ = (
         UniqueConstraint("sensor_id", "source_id", name="uq_measurement_sensor_source"),
+        Index("ix_measurements_sensor_observed", "sensor_id", "observed_at"),
+        CheckConstraint(
+            "quality IN ('valid', 'invalid', 'suspect')",
+            name="ck_measurements_quality",
+        ),
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     sensor_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("sensors.id"), nullable=False, index=True
     )
-    observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    observed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, index=True
+    )
     received_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )
@@ -107,10 +186,20 @@ class Measurement(Base):
 
 class Event(Base):
     __tablename__ = "events"
+    __table_args__ = (
+        CheckConstraint(
+            "severity IN ('info', 'low', 'medium', 'high', 'critical')",
+            name="ck_events_severity",
+        ),
+    )
 
-    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     event_type: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
-    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, index=True
+    )
     recorded_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )
@@ -128,8 +217,16 @@ class Event(Base):
 
 class Anomaly(Base):
     __tablename__ = "anomalies"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('new', 'reviewed', 'dismissed')",
+            name="ck_anomalies_status",
+        ),
+    )
 
-    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     sensor_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("sensors.id"), nullable=False, index=True
     )
@@ -148,10 +245,25 @@ class Anomaly(Base):
 
 class Alert(Base):
     __tablename__ = "alerts"
+    __table_args__ = (
+        Index("ix_alerts_status_created", "status", "created_at"),
+        CheckConstraint(
+            "severity IN ('low', 'medium', 'high', 'critical')",
+            name="ck_alerts_severity",
+        ),
+        CheckConstraint(
+            "status IN ('pending', 'under_investigation', 'attended')",
+            name="ck_alerts_status",
+        ),
+    )
 
-    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     severity: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
-    status: Mapped[str] = mapped_column(String(24), default="pending", nullable=False, index=True)
+    status: Mapped[str] = mapped_column(
+        String(24), default="pending", nullable=False, index=True
+    )
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
@@ -171,8 +283,20 @@ class Alert(Base):
 
 class AlertStatusChange(Base):
     __tablename__ = "alert_status_changes"
+    __table_args__ = (
+        CheckConstraint(
+            "previous_status IN ('pending', 'under_investigation', 'attended')",
+            name="ck_alert_status_changes_previous",
+        ),
+        CheckConstraint(
+            "new_status IN ('pending', 'under_investigation', 'attended')",
+            name="ck_alert_status_changes_new",
+        ),
+    )
 
-    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     alert_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("alerts.id"), nullable=False, index=True
     )
@@ -189,7 +313,9 @@ class AlertStatusChange(Base):
 class AlertObservation(Base):
     __tablename__ = "alert_observations"
 
-    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     alert_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("alerts.id"), nullable=False, index=True
     )
@@ -204,8 +330,22 @@ class AlertObservation(Base):
 
 class Report(Base):
     __tablename__ = "reports"
+    __table_args__ = (
+        Index("ix_reports_status_created", "status", "created_at"),
+        CheckConstraint(
+            "report_type IN ('telemetry', 'events', 'anomalies', 'alerts')",
+            name="ck_reports_type",
+        ),
+        CheckConstraint(
+            "status IN ('queued', 'running', 'completed', 'failed')",
+            name="ck_reports_status",
+        ),
+        CheckConstraint("format IN ('json', 'csv')", name="ck_reports_format"),
+    )
 
-    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     report_type: Mapped[str] = mapped_column(String(24), nullable=False)
     status: Mapped[str] = mapped_column(String(16), default="queued", nullable=False)
     parameters: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
@@ -225,25 +365,44 @@ class Report(Base):
 
 class OutboxMessage(Base):
     __tablename__ = "outbox_messages"
+    __table_args__ = (
+        Index("ix_outbox_messages_available_at", "available_at"),
+        CheckConstraint("attempts >= 0", name="ck_outbox_messages_attempts"),
+    )
 
-    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     event_type: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     aggregate_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     payload: Mapped[dict] = mapped_column(JSON, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False, index=True
     )
-    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    available_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=True
+    )
+    published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class SimulationState(Base):
     __tablename__ = "simulation_state"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('stopped', 'running')", name="ck_simulation_state_status"
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
-    enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean(), default=False, nullable=False)
     status: Mapped[str] = mapped_column(String(16), default="stopped", nullable=False)
-    scenario_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    scenario_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), nullable=True
+    )
     interval_ms: Mapped[int] = mapped_column(Integer, default=5000, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False

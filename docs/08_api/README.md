@@ -4,16 +4,44 @@
 `backend/` que respeta este contrato; las decisiones marcadas como pendientes siguen sin
 aprobarse.**
 
-Esta documentación define el contrato REST + WebSocket previsto para el prototipo académico de central hidroeléctrica simulada. La línea base de requisitos es la sección 1 del documento del proyecto Cyber-HydroVolt: **33 requisitos funcionales (RF-01 a RF-33)** y **27 no funcionales (RNF-01 a RNF-27)**, con sus actividades y responsables. Esa especificación no está versionada en este repositorio, que tampoco contiene la arquitectura aprobada ni el modelo relacional. La matriz de trazabilidad recoge la línea base y la evidencia documental disponible.
+Esta documentación define el contrato REST + WebSocket previsto para el prototipo académico de central hidroeléctrica simulada. La línea base de requisitos es la sección 1 del documento del proyecto Cyber-HydroVolt: **33 requisitos funcionales (RF-01 a RF-33)** y **27 no funcionales (RNF-01 a RNF-27)**, con sus actividades y responsables. Esa especificación no está versionada en este repositorio. La arquitectura se describe en [arquitectura_api.md](arquitectura_api.md); la elección del modelo relacional oficial sigue pendiente (decisión 18). La matriz de trazabilidad recoge la línea base y la evidencia documental disponible.
 
 ## Documentos
 
 - [Arquitectura](arquitectura_api.md), [endpoints](endpoints.md), [autenticación](autenticacion.md), [WebSocket](websocket.md).
 - [Modelos](modelos_datos.md), [contratos JSON](contratos_json.md), [errores](codigos_error.md), [reglas](reglas_negocio.md), [trazabilidad](matriz_trazabilidad.md), [decisiones pendientes](decisiones_pendientes.md).
 - Contratos máquina: [OpenAPI 3.1](openapi.yaml) y [AsyncAPI 3.0](asyncapi.yaml).
+- Modelo de datos recuperado ([índice](../09_database/README.md)).
 - Mermaid: `docs/03_architecture/diagrams/`.
 
 Las rutas y modelos son propuestas contractuales. La alineación del contrato con los 60 requisitos, los umbrales físicos y la matriz formal de autorización requieren revisión del equipo antes de considerarse definitivos. Los ejemplos son ilustrativos, no datos reales.
+
+## Contrato canónico y OpenAPI servido por el backend
+
+`docs/08_api/openapi.yaml` es la fuente de verdad del contrato. El backend expone además un
+`/openapi.json` generado por FastAPI en <http://localhost:8000/openapi.json>, que alimenta
+`/docs` y `/redoc`.
+
+Ambos coinciden en rutas, métodos, `operationId` y parámetros (incluidos los de ruta), y las
+pruebas de `backend/tests/test_contracts.py` lo verifican en cada ejecución. El JSON
+generado publica también los esquemas de seguridad `BearerAuth`, `jwtCookie` y `EmitterAuth`, la seguridad
+global y la excepción `security: []` de AUTH-01, por lo que el botón «Authorize» de Swagger
+UI funciona sin cambios en la lógica de autenticación. `EmitterAuth` sólo aplica a TEL-01 y
+representa la credencial técnica `<code>.<secreto>` de un bot.
+
+Diferencias deliberadas que se mantienen:
+
+- **Respuestas de error**: el YAML canónico declara `401`, `403`, `404` y `409` en las
+  operaciones que pueden devolverlos; el JSON generado declara solo las respuestas de éxito
+  y `422`, porque FastAPI no puede inferir las excepciones que instala
+  `install_error_handlers`. El comportamiento real sí devuelve esos códigos con el sobre
+  documentado en [códigos de error](codigos_error.md).
+- **Descripciones**: el YAML incluye texto de negocio (RF, transiciones, decisiones); el
+  generado usa los resúmenes y docstrings de los routers.
+- **Versión**: el YAML declara `1.0.0-proposal`; el backend informa `1.0.0`.
+
+El contrato no se genera desde el código ni el código desde el contrato: la consistencia se
+mantiene con pruebas, no con generación automática.
 
 ## Visores y validación local
 

@@ -8,8 +8,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from .config import Settings
-from .models import Device, Sensor, User
-from .security import hash_password
+from .models import Device, Sensor, TechnicalEmitter, User
+from .security import EMITTER_TELEMETRY_SCOPE, hash_password, verify_password
 
 logger = logging.getLogger(__name__)
 
@@ -71,5 +71,29 @@ def seed_initial_data(factory: sessionmaker, settings: Settings) -> None:
                     )
             db.commit()
             logger.info("Seeded fictitious demo catalog")
+
+        if settings.seed_emitter_code and settings.seed_emitter_key:
+            emitter = db.scalar(
+                select(TechnicalEmitter).where(
+                    TechnicalEmitter.code == settings.seed_emitter_code
+                )
+            )
+            if emitter is None:
+                emitter = TechnicalEmitter(
+                    code=settings.seed_emitter_code,
+                    name=settings.seed_emitter_name,
+                    key_hash=hash_password(settings.seed_emitter_key),
+                    scopes=[EMITTER_TELEMETRY_SCOPE],
+                    is_active=True,
+                )
+                db.add(emitter)
+                logger.info("Seeded technical emitter %s", settings.seed_emitter_code)
+            else:
+                if not verify_password(settings.seed_emitter_key, emitter.key_hash):
+                    emitter.key_hash = hash_password(settings.seed_emitter_key)
+                emitter.name = settings.seed_emitter_name
+                emitter.scopes = [EMITTER_TELEMETRY_SCOPE]
+                emitter.is_active = True
+            db.commit()
     finally:
         db.close()

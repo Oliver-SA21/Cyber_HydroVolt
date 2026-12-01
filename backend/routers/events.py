@@ -89,7 +89,9 @@ def list_events(
     severity: Severity | None = Query(default=None),
     page: Pagination = Depends(pagination),
     db: Session = Depends(get_db),
-    _: User = Depends(require_roles("admin", "operator", "analyst")),
+    # EVT-02 is read-only: any active authenticated role can consult the event
+    # history (RF-16). Write operations still require admin/operator.
+    _: User = Depends(get_current_user),
 ) -> EventList:
     validate_range(from_, to)
     statement = select(Event)

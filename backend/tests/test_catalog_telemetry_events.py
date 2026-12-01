@@ -108,6 +108,33 @@ def test_telemetry_batch_idempotency_and_validation(client, auth_headers, demo_s
     assert second.json()["data"]["accepted"] == 0
     assert second.json()["data"]["duplicates"] == 1
 
+    # The same key repeated inside one batch must be counted once, not inserted
+    # twice and not converted into a 500 by the unique constraint.
+    in_batch = {
+        "measurements": [
+            {
+                "sensor_id": demo_sensor["id"],
+                "observed_at": _iso(now),
+                "value": 1.0,
+                "unit": demo_sensor["unit"],
+                "source_id": "test:duplicate-in-batch",
+            },
+            {
+                "sensor_id": demo_sensor["id"],
+                "observed_at": _iso(now + timedelta(seconds=1)),
+                "value": 2.0,
+                "unit": demo_sensor["unit"],
+                "source_id": "test:duplicate-in-batch",
+            },
+        ]
+    }
+    duplicated = client.post(
+        "/api/v1/telemetry/measurements:batch", headers=auth_headers, json=in_batch
+    )
+    assert duplicated.status_code == 202, duplicated.text
+    assert duplicated.json()["data"]["accepted"] == 1
+    assert duplicated.json()["data"]["duplicates"] == 1
+
     wrong_unit = {
         "measurements": [
             {
@@ -119,32 +146,38 @@ def test_telemetry_batch_idempotency_and_validation(client, auth_headers, demo_s
             }
         ]
     }
+    # Validation is per record: the batch is processed and the bad record is
+    # rejected individually with its reason (no whole-batch 422).
     rejected = client.post(
         "/api/v1/telemetry/measurements:batch", headers=auth_headers, json=wrong_unit
     )
-    assert rejected.status_code == 422
-    assert rejected.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert rejected.status_code == 202, rejected.text
+    rejected_data = rejected.json()["data"]
+    assert rejected_data["accepted"] == 0
+    assert rejected_data["rejected"] == 1
+    assert rejected_data["rejections"][0]["code"] == "UNIT_MISMATCH"
+    assert rejected_data["rejections"][0]["index"] == 0
 
     infinite = (
         '{"measurements":[{"sensor_id":"%s","observed_at":"%s","value":Infinity,'
         '"unit":"%s","source_id":"test:inf"}]}'
         % (demo_sensor["id"], _iso(now), demo_sensor["unit"])
     )
-    assert (
-        client.post(
-            "/api/v1/telemetry/measurements:batch",
-            headers={**auth_headers, "Content-Type": "application/json"},
-            content=infinite,
-        ).status_code
-        == 422
+    infinite_response = client.post(
+        "/api/v1/telemetry/measurements:batch",
+        headers={**auth_headers, "Content-Type": "application/json"},
+        content=infinite,
     )
+    assert infinite_response.status_code == 202, infinite_response.text
+    assert infinite_response.json()["data"]["rejected"] == 1
+    assert infinite_response.json()["data"]["rejections"][0]["code"] == "INVALID_RECORD"
 
     listed = client.get(
         f"/api/v1/telemetry/measurements?sensor_id={demo_sensor['id']}",
         headers=auth_headers,
     )
     assert listed.status_code == 200
-    assert listed.json()["page"]["total"] == 1
+    assert listed.json()["page"]["total"] == 2
 
     measurement_id = first.json()["data"]["measurement_ids"][0]
     single = client.get(

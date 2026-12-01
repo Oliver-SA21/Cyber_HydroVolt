@@ -16,7 +16,7 @@ Formato uniforme: `{"error":{"code":"...","message":"...","details":[],"request_
 | 500 | `INTERNAL_ERROR` | Falla inesperada con request_id |
 | 503 | `SERVICE_UNAVAILABLE` | PostgreSQL/servicio requerido no disponible |
 
-Errores de dominio adicionales: `DUPLICATE_MEASUREMENT`, `INVALID_SENSOR`, `INVALID_TRANSITION`, `REPORT_NOT_READY`, `SIMULATION_ALREADY_RUNNING`. Ingestión puede responder detalle por elemento sólo después de decidir atomicidad parcial.
+Errores de dominio adicionales: `INVALID_TRANSITION`, `REPORT_NOT_READY`, `SIMULATION_ALREADY_RUNNING`. La ingestión valida registro por registro: un elemento inválido no produce `422` ni cancela el lote, se informa en `rejections` (`index`, `code`, `reason`); `422` queda para un sobre inválido. Los duplicados no son error, se informan en `duplicates`/`duplicate_items`. `503` con cuerpo de lote (`data.not_stored` > 0) indica registros válidos que ni PostgreSQL ni el spool local pudieron conservar; con cuerpo `SERVICE_UNAVAILABLE` indica que PostgreSQL no estaba disponible antes de procesar el lote. Un emisor técnico con credencial inválida recibe `401` y sin el scope requerido `403`.
 
 ## WebSocket
 

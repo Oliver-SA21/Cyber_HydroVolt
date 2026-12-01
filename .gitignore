@@ -18,3 +18,6 @@ docs/08_api/asyncapi-site/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Spool local de telemetría pendiente (datos operativos, no se versionan)
+.chv-spool/

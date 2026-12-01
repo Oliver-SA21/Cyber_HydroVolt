@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 from .conftest import ADMIN_PASSWORD, ADMIN_USERNAME
 
 
@@ -46,25 +48,25 @@ def test_user_crud_and_role_validation(client, auth_headers):
         "/api/v1/users",
         headers=auth_headers,
         json={
-            "username": "analista",
-            "password": "AnalistaPassw0rd!",
-            "display_name": "Analista de turno",
-            "roles": ["analyst"],
+            "username": "tic",
+            "password": "TicPassw0rd!Demo",
+            "display_name": "Administrador TIC",
+            "roles": ["admin_tic"],
         },
     )
     assert created.status_code == 201, created.text
     user = created.json()["data"]
-    assert user["roles"] == ["analyst"]
+    assert user["roles"] == ["admin_tic"]
     assert "password_hash" not in created.text
 
     duplicate = client.post(
         "/api/v1/users",
         headers=auth_headers,
         json={
-            "username": "analista",
-            "password": "AnalistaPassw0rd!",
+            "username": "tic",
+            "password": "TicPassw0rd!Demo",
             "display_name": "Duplicado",
-            "roles": ["viewer"],
+            "roles": ["operator"],
         },
     )
     assert duplicate.status_code == 409
@@ -81,6 +83,20 @@ def test_user_crud_and_role_validation(client, auth_headers):
     )
     assert invalid_role.status_code == 422
 
+    # `analyst` and `viewer` are not approved roles and must be rejected.
+    for removed_role in ("analyst", "viewer"):
+        response = client.post(
+            "/api/v1/users",
+            headers=auth_headers,
+            json={
+                "username": f"usuario-{removed_role}",
+                "password": "RemovedPassw0rd!Demo",
+                "display_name": removed_role,
+                "roles": [removed_role],
+            },
+        )
+        assert response.status_code == 422, removed_role
+
     listed = client.get("/api/v1/users", headers=auth_headers)
     assert listed.status_code == 200
     assert listed.json()["page"]["total"] >= 2
@@ -95,3 +111,64 @@ def test_user_crud_and_role_validation(client, auth_headers):
     )
     assert patched.status_code == 200
     assert patched.json()["data"]["is_active"] is False
+
+
+def test_admin_tic_is_valid_but_has_no_admin_permissions(client, auth_headers):
+    created = client.post(
+        "/api/v1/users",
+        headers=auth_headers,
+        json={
+            "username": "tic-readonly",
+            "password": "TicReadonlyPassw0rd!",
+            "display_name": "TIC solo lectura",
+            "roles": ["admin_tic"],
+        },
+    )
+    assert created.status_code == 201, created.text
+    login = client.post(
+        "/api/v1/auth/token",
+        json={"username": "tic-readonly", "password": "TicReadonlyPassw0rd!"},
+    )
+    assert login.status_code == 200
+    tic_headers = {"Authorization": f"Bearer {login.json()['data']['access_token']}"}
+
+    # Read access is allowed; user administration is not until the permission
+    # matrix is approved.
+    assert client.get("/api/v1/alerts", headers=tic_headers).status_code == 200
+    assert client.get("/api/v1/users", headers=tic_headers).status_code == 403
+
+
+def test_admin_tic_can_read_events_but_not_create_them(client, auth_headers):
+    """EVT-02 is read-only for any active role; EVT-01 still needs operator."""
+
+    created = client.post(
+        "/api/v1/users",
+        headers=auth_headers,
+        json={
+            "username": "tic-events",
+            "password": "TicEventsPassw0rd!",
+            "display_name": "TIC eventos",
+            "roles": ["admin_tic"],
+        },
+    )
+    assert created.status_code == 201, created.text
+    login = client.post(
+        "/api/v1/auth/token",
+        json={"username": "tic-events", "password": "TicEventsPassw0rd!"},
+    )
+    assert login.status_code == 200
+    tic_headers = {"Authorization": f"Bearer {login.json()['data']['access_token']}"}
+
+    assert client.get("/api/v1/events", headers=tic_headers).status_code == 200
+    forbidden = client.post(
+        "/api/v1/events",
+        headers=tic_headers,
+        json={
+            "event_type": "auth.login.success",
+            "occurred_at": datetime.now(timezone.utc).isoformat(),
+            "severity": "info",
+            "description": "Intento de escritura con un rol de solo lectura.",
+        },
+    )
+    assert forbidden.status_code == 403
+    assert forbidden.json()["error"]["code"] == "FORBIDDEN"

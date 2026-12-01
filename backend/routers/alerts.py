@@ -36,7 +36,7 @@ from ..services.alerts import (
 
 router = APIRouter(prefix="/alerts", tags=["alerts"])
 
-require_follow_up = require_roles("admin", "operator", "analyst")
+require_follow_up = require_roles("admin", "operator")
 
 
 @router.get("", response_model=AlertList, operation_id="ALT-01")

@@ -1,4 +1,4 @@
-"""USER-01 to USER-04. Role names are the documented proposal, not an approved policy."""
+"""USER-01 to USER-04. Approved roles are admin, admin_tic and operator."""
 
 from __future__ import annotations
 

@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import logging
 import uuid
 from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError, OperationalError, SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
+logger = logging.getLogger(__name__)
 
 
 class APIError(Exception):
@@ -97,9 +101,49 @@ def install_error_handlers(app: FastAPI) -> None:
             ),
         )
 
+    @app.exception_handler(IntegrityError)
+    async def integrity_error_handler(request: Request, exc: IntegrityError) -> JSONResponse:
+        logger.warning("Integrity error on %s: %s", request.url.path, type(exc).__name__)
+        return JSONResponse(
+            status_code=409,
+            content=_body(
+                "CONFLICT",
+                "La operación entra en conflicto con datos existentes.",
+                [],
+                _request_id(request),
+            ),
+        )
+
+    @app.exception_handler(OperationalError)
+    async def operational_error_handler(request: Request, exc: OperationalError) -> JSONResponse:
+        logger.error("Database unavailable on %s: %s", request.url.path, type(exc).__name__)
+        return JSONResponse(
+            status_code=503,
+            content=_body(
+                "SERVICE_UNAVAILABLE",
+                "La base de datos no está disponible.",
+                [],
+                _request_id(request),
+            ),
+        )
+
+    @app.exception_handler(SQLAlchemyError)
+    async def sqlalchemy_error_handler(request: Request, exc: SQLAlchemyError) -> JSONResponse:
+        logger.exception("Database error on %s", request.url.path)
+        return JSONResponse(
+            status_code=500,
+            content=_body(
+                "INTERNAL_ERROR",
+                "Error interno del servidor.",
+                [],
+                _request_id(request),
+            ),
+        )
+
     @app.exception_handler(Exception)
     async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:
         # Never expose stack traces or SQL. The request_id allows log correlation.
+        logger.exception("Unhandled error on %s", request.url.path)
         return JSONResponse(
             status_code=500,
             content=_body(

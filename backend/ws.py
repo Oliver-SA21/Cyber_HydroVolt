@@ -7,6 +7,7 @@ remain the pending decisions H5/H6 documented in ``websocket.md``.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
 from dataclasses import dataclass, field
@@ -16,13 +17,14 @@ from typing import Any
 from fastapi import WebSocket, WebSocketDisconnect
 from sqlalchemy import select
 
-from .models import Alert, Device, Event, Sensor
+from .models import Alert, Device, Event, RevokedToken, Sensor, User
 from .security import authenticate_websocket
 
 logger = logging.getLogger(__name__)
 
 SUBPROTOCOL = "cyber-hydrovolt.v1"
 CHANNELS = {"telemetry", "anomalies", "alerts", "events", "simulation"}
+SEND_TIMEOUT_SECONDS = 5.0
 EVENT_CHANNEL = {
     "telemetry.measurement": "telemetry",
     "anomaly.created": "anomalies",
@@ -33,16 +35,20 @@ EVENT_CHANNEL = {
 }
 
 
-def envelope(event_type: str, data: dict[str, Any]) -> dict[str, Any]:
+def envelope(
+    event_type: str, data: dict[str, Any], event_id: str | None = None
+) -> dict[str, Any]:
     return {
         "type": event_type,
-        "event_id": str(uuid.uuid4()),
+        "event_id": event_id or str(uuid.uuid4()),
         "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "data": data,
     }
 
 
-def error_envelope(code: str, message: str, retryable: bool, event_id: str | None = None):
+def error_envelope(
+    code: str, message: str, retryable: bool, event_id: str | None = None
+):
     payload: dict[str, Any] = {
         "type": "error",
         "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
@@ -70,6 +76,8 @@ class ConnectionState:
     websocket: WebSocket
     user_id: uuid.UUID
     roles: list[str]
+    token_jti: str
+    token_expires_at: datetime | None = None
     subscriptions: dict[str, Subscription] = field(default_factory=dict)
 
 
@@ -77,9 +85,22 @@ class ConnectionManager:
     def __init__(self) -> None:
         self._connections: list[ConnectionState] = []
 
-    async def connect(self, websocket: WebSocket, user, subprotocol: str | None) -> ConnectionState:
+    async def connect(
+        self,
+        websocket: WebSocket,
+        user,
+        subprotocol: str | None,
+        token_expires_at: datetime | None,
+        token_jti: str,
+    ) -> ConnectionState:
         await websocket.accept(subprotocol=subprotocol)
-        state = ConnectionState(websocket=websocket, user_id=user.id, roles=list(user.roles or []))
+        state = ConnectionState(
+            websocket=websocket,
+            user_id=user.id,
+            roles=list(user.roles or []),
+            token_expires_at=token_expires_at,
+            token_jti=token_jti,
+        )
         self._connections.append(state)
         return state
 
@@ -87,11 +108,13 @@ class ConnectionManager:
         if state in self._connections:
             self._connections.remove(state)
 
-    async def broadcast(self, event_type: str, payload: dict[str, Any]) -> None:
+    async def broadcast(
+        self, event_type: str, payload: dict[str, Any], event_id: str | None = None
+    ) -> None:
         channel = EVENT_CHANNEL.get(event_type)
         if channel is None:
             return
-        message = envelope(event_type, payload)
+        message = envelope(event_type, payload, event_id=event_id)
         for state in list(self._connections):
             subscription = state.subscriptions.get(channel)
             if subscription is None:
@@ -101,12 +124,17 @@ class ConnectionManager:
             ):
                 continue
             try:
-                await state.websocket.send_json(message)
+                await asyncio.wait_for(
+                    state.websocket.send_json(message),
+                    timeout=SEND_TIMEOUT_SECONDS,
+                )
             except Exception:
                 self.disconnect(state)
 
     @staticmethod
-    def _matches(channel: str, subscription: Subscription, payload: dict[str, Any]) -> bool:
+    def _matches(
+        channel: str, subscription: Subscription, payload: dict[str, Any]
+    ) -> bool:
         ids = {str(item) for item in subscription.ids}
         if channel == "telemetry":
             return str(payload.get("measurement", {}).get("sensor_id")) in ids
@@ -163,18 +191,50 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
     db = factory()
     state = None
     try:
-        user = authenticate_websocket(websocket, db)
-        if user is None:
+        authenticated = authenticate_websocket(websocket, db)
+        if authenticated is None:
             # Accept first so the documented application close code can be sent.
             await websocket.accept()
             await websocket.close(code=4401)
             return
+        user, token_expires_at, token_jti = authenticated
         offered = websocket.scope.get("subprotocols") or []
-        subprotocol = SUBPROTOCOL if SUBPROTOCOL in offered else (offered[0] if offered else None)
+        subprotocol = (
+            SUBPROTOCOL if SUBPROTOCOL in offered else (offered[0] if offered else None)
+        )
         manager: ConnectionManager = app.state.ws_manager
-        state = await manager.connect(websocket, user, subprotocol)
+        state = await manager.connect(
+            websocket,
+            user,
+            subprotocol,
+            token_expires_at=token_expires_at,
+            token_jti=token_jti,
+        )
         while True:
             message = await websocket.receive_json()
+            # The token can expire and the user can be deactivated while the
+            # socket is open; revalidate before accepting another command.
+            if (
+                state.token_expires_at is not None
+                and datetime.now(timezone.utc) >= state.token_expires_at
+            ):
+                await websocket.close(code=4401)
+                return
+
+            db.expire_all()
+
+            revoked = db.scalar(
+                select(RevokedToken).where(RevokedToken.jti == state.token_jti)
+            )
+            if revoked is not None:
+                await websocket.close(code=4401)
+                return
+
+            fresh = db.get(User, state.user_id)
+
+            if fresh is None or not fresh.is_active:
+                await websocket.close(code=4401)
+                return
             if not isinstance(message, dict):
                 await websocket.send_json(
                     error_envelope("VALIDATION_ERROR", "Mensaje inválido.", False)
@@ -212,10 +272,12 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
                     )
                     continue
                 if channel == "simulation" and not {"admin", "operator"}.intersection(
-                    set(user.roles or [])
+                    set(fresh.roles or [])
                 ):
                     await websocket.send_json(
-                        error_envelope("FORBIDDEN", "Canal no autorizado.", False, request_event_id)
+                        error_envelope(
+                            "FORBIDDEN", "Canal no autorizado.", False, request_event_id
+                        )
                     )
                     continue
                 resource_raw = data.get("resource_id")

@@ -1,6 +1,6 @@
 # Contrato WebSocket
 
-WebSocket es transporte de notificaciones y suscripciones, no API de comandos de dominio. Ruta común propuesta: `wss://host/api/v1/ws`. Comparte principal y autorizador con REST; el **transporte de credenciales del WebSocket sigue pendiente de decisión (H1)** —no se elige entre cookie, Bearer ni token de un solo uso—. Mensajes JSON UTF-8 máximo 64 KiB; tasa propuesta 20 mensajes cliente/s por conexión; mensajes servidor de telemetría máximo 10/s por sensor y coalescencia configurable. Valores son límites propuestos a confirmar. Ping/pong de protocolo; se **propone** heartbeat de aplicación cada 30 s y desconexión tras 2 heartbeats perdidos, **pendiente de aprobación (H9)**.
+WebSocket es transporte de notificaciones y suscripciones, no API de comandos de dominio. Ruta común propuesta: `wss://host/api/v1/ws`. Comparte principal y autorizador con REST; la implementación acepta la cookie HttpOnly `session` o `Authorization: Bearer`, pero el **transporte formal de credenciales del WebSocket sigue pendiente de decisión (H1)** y no se aceptan tokens en query string. Los emisores técnicos (`X-Emitter-Token`) no pueden abrir WebSocket. Mensajes JSON UTF-8 máximo 64 KiB; tasa propuesta 20 mensajes cliente/s por conexión; mensajes servidor de telemetría máximo 10/s por sensor y coalescencia configurable. Valores son límites propuestos a confirmar. Ping/pong de protocolo; se **propone** heartbeat de aplicación cada 30 s y desconexión tras 2 heartbeats perdidos, **pendiente de aprobación (H9)**.
 
 ## Sobre común
 
@@ -15,8 +15,8 @@ En `asyncapi.yaml`, `ServerEnvelope.data` es un objeto genérico (`data: {type: 
 | WS-01 | `telemetry`, lectura autenticada; `resource_id` sensor/dispositivo debe estar autorizado | `telemetry.measurement`, con Measurement. Se filtra estrictamente por recurso suscrito. |
 | WS-02 | `anomalies`, lectura autenticada; recurso opcional sensor autorizado | `anomaly.created` con Anomaly y referencia a medición. |
 | WS-03 | `alerts`, lectura autenticada; sólo recursos visibles | `alert.created`, `alert.updated` con Alert. El payload no incluye `device_id` ni `sensor_id` (H8): se obtienen por REST con `GET /events/{event_id}` (EVT-03), `GET /anomalies/{anomaly_id}` (ANO-02) y `GET /sensors/{sensor_id}` (SEN-03). |
-| WS-04 | `events`, permiso de lectura eventos (analyst/operator propuestos) | `event.created` con Event; filtrar recursos. |
-| WS-05 | `simulation`, admin/operator propuestos | `simulation.status` con estado público y `scenario_id`, nunca credenciales/config secreta. |
+| WS-04 | `events`, permiso de lectura de eventos (cualquier rol activo) | `event.created` con Event; filtrar recursos. |
+| WS-05 | `simulation`, admin/operator | `simulation.status` con estado público y `scenario_id`, nunca credenciales/config secreta. |
 
 ## Mensajes cliente
 
@@ -33,7 +33,7 @@ Servidor: `subscription.ack`, `subscription.removed`, `pong`, los tipos de event
 
 Autenticar antes de aceptar suscripciones; UUID y canal allowlist; validar ownership/permisos al suscribir y al publicar. No aceptar comodines globales sin permiso. **Propuesta pendiente de aprobación (H11):** códigos de cierre 1000 normal, 1008 política/mensaje inválido, 1009 demasiado grande, 1011 error interno; aplicación 4401 no autenticado/expirado, 4403 prohibido, 4408 límite/heartbeat excedido. Si la credencial expira, cierre 4401. **Propuesta:** el cliente reintenta con backoff exponencial y jitter, vuelve a autenticar y re-suscribe; recupera huecos consultando REST con último timestamp/event_id. No se garantiza replay WS.
 
-Publicación tras commit vía outbox descrito en `arquitectura_api.md`; backend y REST/WS comparten autorizador, servicios, validadores y datos persistidos.
+Publicación tras commit vía outbox descrito en `arquitectura_api.md`; el publicador reintenta con retroceso exponencial y conserva las filas pendientes tras un reinicio. Backend y REST/WS comparten autorizador, servicios, validadores y datos persistidos.
 
 ## Decisiones pendientes en este contrato
 

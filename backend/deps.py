@@ -13,5 +13,8 @@ def get_db(request: Request) -> Generator[Session, None, None]:
     db: Session = factory()
     try:
         yield db
+    except Exception:
+        db.rollback()
+        raise
     finally:
         db.close()

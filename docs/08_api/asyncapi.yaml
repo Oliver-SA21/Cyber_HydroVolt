@@ -6,7 +6,9 @@ info:
     Transporte WebSocket de notificaciones persistidas. Comparte principal,
     autorizador y servicios de dominio con REST; el mecanismo de transporte de
     credenciales del WebSocket sigue pendiente de decisión (ver
-    autenticacion.md). Todos los nombres y permisos son propuestas.
+    autenticacion.md). Sólo usuarios con JWT pueden abrir el socket: los
+    emisores técnicos (`X-Emitter-Token`) escriben telemetría por REST y no
+    tienen acceso a WebSocket. Todos los nombres y permisos son propuestas.
 servers:
   local:
     host: localhost:8000
