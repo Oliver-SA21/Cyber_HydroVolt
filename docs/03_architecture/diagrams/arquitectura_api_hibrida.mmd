@@ -8,6 +8,6 @@ flowchart LR
   DB --> OUT[Outbox transaccional]
   OUT --> WS[Publicador WS autorizado]
   WS --> UI
-  DB --> AI[Pandas + NumPy + Scikit-learn]
+  DB --> AI[Pandas + NumPy + detector mediana/MAD]
   AI --> SVC
   MIG[Alembic] --> DB

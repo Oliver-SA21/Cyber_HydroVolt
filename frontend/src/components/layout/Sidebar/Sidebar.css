@@ -1,0 +1,283 @@
+/* Cyber-HydroVolt | Sidebar independiente */
+.ch-sidebar {
+  --ch-side-open: 260px;
+  --ch-side-closed: 76px;
+  --ch-side-inner: 236px;
+  --ch-side-speed: 750ms;
+
+  box-sizing: border-box;
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  width: var(--ch-side-open);
+  min-width: var(--ch-side-closed);
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+  color: #fff;
+  background: radial-gradient(circle at -22% 90%, #204e82 0 28%, transparent 28.2%),
+    linear-gradient(160deg, #17375d, #102d54);
+  transition: width var(--ch-side-speed) cubic-bezier(.42, 0, .22, 1);
+}
+
+.ch-sidebar, .ch-sidebar * { box-sizing: border-box; }
+.ch-sidebar-collapsed { width: var(--ch-side-closed); }
+
+/* La cabecera conserva sus posiciones durante toda la animación. */
+.ch-sidebar-header {
+  position: relative;
+  flex: 0 0 88px;
+  width: var(--ch-side-open);
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+}
+.ch-sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+  opacity: 1;
+  transition: opacity 220ms ease 300ms;
+}
+.ch-sidebar-logo {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid #8ebdea;
+  background: #285380;
+}
+.ch-sidebar-brand-name {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -.3px;
+}
+.ch-sidebar-toggle {
+  position: absolute;
+  top: 24px;
+  left: 212px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255,255,255,.12);
+  color: #fff;
+  cursor: pointer;
+  transition: left var(--ch-side-speed) cubic-bezier(.42, 0, .22, 1), background 200ms ease;
+}
+.ch-sidebar-toggle:hover { background: rgba(255,255,255,.25); }
+.ch-sidebar-collapsed .ch-sidebar-toggle { left: 20px; }
+.ch-sidebar-collapsed .ch-sidebar-brand {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+
+/* El ancho de cada fila es FIJO. No se reubican los iconos. */
+.ch-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 8px;
+  min-height: 0;
+  width: var(--ch-side-open);
+  padding: 12px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+.ch-sidebar-nav::-webkit-scrollbar { display: none; }
+.ch-sidebar-item {
+  display: flex;
+  align-items: center;
+  flex: 0 0 46px;
+  gap: 13px;
+  width: var(--ch-side-inner);
+  min-width: var(--ch-side-inner);
+  height: 46px;
+  padding: 0 13px;
+  border: none;
+  border-radius: 10px;
+  color: #eaf2ff;
+  background: transparent;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 180ms ease, background 180ms ease;
+}
+.ch-sidebar-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+}
+.ch-sidebar-item:hover { background: rgba(255,255,255,.12); }
+.ch-sidebar-item.is-active { background: #b9dbff; color: #0754ad; font-weight: 700; }
+
+/* Los textos siguen en su lugar, pero se vuelven invisibles al cerrar. */
+.ch-sidebar-label {
+  opacity: 1;
+  visibility: visible;
+  white-space: nowrap;
+  transform: translateX(0);
+  transition: opacity 290ms ease 360ms, transform 360ms ease 260ms, visibility 0s linear 0s;
+}
+.ch-sidebar-collapsed .ch-sidebar-label {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-7px);
+  transition: opacity 160ms ease, transform 160ms ease, visibility 0s linear 160ms;
+}
+
+.ch-sidebar-footer {
+  flex: 0 0 auto;
+  width: var(--ch-side-open);
+  margin-top: auto;
+  padding: 16px 12px 20px;
+  border-top: 1px solid rgba(255,255,255,.18);
+}
+.ch-sidebar-user {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  height: 46px;
+  padding: 0 5px;
+}
+.ch-sidebar-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.13);
+}
+.ch-sidebar-user-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ch-sidebar-user-info strong { font-size: 13px; }
+.ch-sidebar-user-info small { font-size: 11px; color: #b7cee9; }
+.ch-sidebar-online {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  margin: 10px 0 7px 13px;
+  color: #c9ddf5;
+  font-size: 12px;
+}
+.ch-sidebar-online-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+  background: #17bb72;
+}
+.ch-sidebar-logout {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: var(--ch-side-inner);
+  min-width: var(--ch-side-inner);
+  min-height: 43px;
+  padding: 0 13px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #c7d9f1;
+  font-family: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  text-align: left;
+  cursor: pointer;
+}
+.ch-sidebar-logout:hover { background: rgba(255,255,255,.12); color: #fff; }
+.ch-sidebar-collapsed .ch-sidebar-online { opacity: 0; visibility: hidden; }
+.ch-sidebar button:focus-visible { outline: 2px solid #9acbff; outline-offset: -2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ch-sidebar, .ch-sidebar-toggle, .ch-sidebar-label, .ch-sidebar-brand { transition: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ch-sidebar,
+  .ch-sidebar-label,
+  .ch-sidebar-brand {
+    transition: none;
+  }
+}
+
+/* Menú contraído: iconos y sombreado centrados */
+
+.ch-sidebar-collapsed .ch-sidebar-nav {
+  align-items: center;
+}
+
+.ch-sidebar-collapsed .ch-sidebar-item {
+  width: 46px;
+  min-width: 46px;
+  height: 46px;
+  padding: 0;
+
+  justify-content: center;
+  gap: 0;
+
+  border-radius: 11px;
+}
+
+.ch-sidebar-collapsed .ch-sidebar-icon {
+  width: 26px;
+  min-width: 26px;
+}
+
+/* Evitar que los nombres ocupen espacio oculto */
+
+
+/* SIDEBAR CONTRAÍDO */
+
+.ch-sidebar-collapsed .ch-sidebar-nav {
+  align-items: stretch;
+}
+
+.ch-sidebar-collapsed .ch-sidebar-item {
+  width: 52px;
+  min-width: 52px;
+  height: 46px;
+  padding: 0 13px;
+
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.ch-sidebar-collapsed .ch-sidebar-icon {
+  display: grid;
+  place-items: center;
+
+  width: 26px;
+  min-width: 26px;
+  height: 26px;
+
+  flex-shrink: 0;
+  opacity: 1;
+  visibility: visible;
+}
+
+.ch-sidebar-collapsed .ch-sidebar-item-label {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}

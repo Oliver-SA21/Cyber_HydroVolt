@@ -1,6 +1,6 @@
 flowchart TD
   M[Mediciones persistidas] --> P[Preprocesamiento Pandas/NumPy]
-  P --> D[Scikit-learn: score y detector]
+  P --> D[Detector robusto mediana/MAD: score]
   D --> E{Evaluación y política}
   E -->|sin hallazgo| R[Registrar resultado según retención aprobada]
   E -->|candidato| A[Persistir anomalía]

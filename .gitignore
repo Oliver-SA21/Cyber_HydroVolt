@@ -9,6 +9,7 @@ __pycache__/
 
 # Node / visor local
 node_modules/
+dist/
 docs/08_api/local-viewer/.npm-cache/
 docs/08_api/local-viewer/vendor/
 docs/08_api/asyncapi-site/

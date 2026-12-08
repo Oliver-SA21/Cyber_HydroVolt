@@ -1,0 +1,670 @@
+/* Pantalla interna aislada: no modifica Dashboard principal */
+.ch-premium {
+  --ink: #132b50;
+  --muted: #7185a3;
+  --blue: #2676e8;
+  --border: #dbe7f8;
+  --panel: #fff;
+  color: var(--ink);
+  font-family: inherit;
+  width: 100%;
+  animation: chAppear 0.24s ease;
+}
+.ch-premium * {
+  box-sizing: border-box;
+}
+.ch-premium button {
+  font: inherit;
+  cursor: pointer;
+}
+.ch-premium button:focus-visible {
+  outline: 3px solid #86bafb;
+  outline-offset: 2px;
+}
+.ch-premium .cp-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: var(--ch-heading-gap, 27px);
+  flex-wrap: wrap;
+}
+.ch-premium .cp-back {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #2a76d7;
+  font-weight: 700;
+  font-size: 15px;
+}
+.ch-premium .cp-heading h1 {
+  font-size: clamp(26px, 2.2vw, 32px);
+  margin: 6px 0 5px;
+  letter-spacing: -0.75px;
+}
+.ch-premium .cp-subtitle {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+}
+.ch-premium .cp-eyebrow {
+  font-size: 11px;
+  color: #317bd9;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+.ch-premium .cp-status {
+  border-radius: 30px;
+  padding: 9px 14px;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  background: #e7f5ed;
+  color: #147d49;
+}
+.ch-premium .cp-status.danger {
+  background: #feebed;
+  color: #b93243;
+}
+.ch-premium .cp-status.warn {
+  background: #fff1d8;
+  color: #a9680e;
+}
+.ch-premium .cp-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 100%;
+  background: currentColor;
+}
+.ch-premium .cp-panel {
+  background: linear-gradient(160deg, #fff, #fbfdff);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 25px rgba(29, 72, 130, 0.035);
+  border-radius: 17px;
+  padding: 22px;
+  min-width: 0;
+}
+.ch-premium .cp-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 17px;
+}
+.ch-premium .cp-panel h2 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: -0.2px;
+}
+.ch-premium .cp-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 17px;
+}
+.ch-premium .cp-kpi {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 18px;
+  min-height: 123px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.ch-premium .cp-kpi:after {
+  content: "";
+  position: absolute;
+  right: -30px;
+  top: -35px;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: rgba(43, 127, 228, 0.055);
+}
+.ch-premium .cp-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #7488a5;
+  font-size: 12px;
+}
+.ch-premium .cp-kpi-icon {
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  border-radius: 10px;
+  background: #edf5ff;
+  color: #2676e8;
+}
+.ch-premium .cp-kpi strong {
+  font-size: clamp(20px, 2vw, 28px);
+  color: #15325e;
+  letter-spacing: -0.5px;
+}
+.ch-premium .cp-kpi small {
+  font-size: 11px;
+  color: #7a8da5;
+}
+.ch-premium .cp-grid {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 16px;
+  margin-bottom: 17px;
+}
+.ch-premium .cp-grid.equal {
+  grid-template-columns: 1fr 1fr;
+}
+.ch-premium .cp-chart {
+  width: 100%;
+  display: block;
+  overflow: visible;
+}
+.ch-premium .cp-muted {
+  font-size: 12px;
+  color: #8495aa;
+}
+.ch-premium .cp-chart-labels {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 6px;
+  color: #8da0bb;
+  font-size: 11px;
+}
+.ch-premium .cp-btn {
+  border: 1px solid #bfd7f4;
+  background: #fff;
+  color: #2367ba;
+  padding: 11px 15px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 750;
+  transition: 0.15s;
+}
+.ch-premium .cp-btn:hover {
+  background: #edf5ff;
+  transform: translateY(-1px);
+}
+.ch-premium .cp-btn.primary {
+  background: #246ed1;
+  color: white;
+  border-color: #246ed1;
+}
+.ch-premium .cp-btn.primary:hover {
+  background: #1459b3;
+}
+.ch-premium .cp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+.ch-premium .cp-pill {
+  display: inline-block;
+  border-radius: 30px;
+  padding: 6px 11px;
+  font-size: 11px;
+  font-weight: 750;
+  background: #e9f6ed;
+  color: #17834b;
+}
+.ch-premium .cp-pill.red {
+  background: #ffeded;
+  color: #c63a45;
+}
+.ch-premium .cp-pill.amber {
+  background: #fff2df;
+  color: #aa711d;
+}
+.ch-premium .cp-table-wrap {
+  overflow-x: auto;
+}
+.ch-premium .cp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  min-width: 520px;
+}
+.ch-premium .cp-table th {
+  text-align: left;
+  color: #7c8ea9;
+  font-weight: 650;
+  font-size: 11px;
+  background: #f4f8fd;
+  padding: 13px;
+}
+.ch-premium .cp-table td {
+  padding: 14px 13px;
+  border-bottom: 1px solid #e8eef8;
+}
+.ch-premium .cp-table tr:last-child td {
+  border-bottom: none;
+}
+@keyframes chAppear {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 1020px) {
+  .ch-premium .cp-kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ch-premium .cp-grid,
+  .ch-premium .cp-grid.equal {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .ch-premium .cp-kpi-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  .ch-premium .cp-kpi {
+    padding: 13px;
+    min-height: 110px;
+  }
+  .ch-premium .cp-panel {
+    padding: 15px;
+  }
+  .ch-premium .cp-kpi strong {
+    font-size: 20px;
+  }
+}
+
+.ch-riesgo .cp-risk-hero {
+  background: linear-gradient(115deg, #183b69, #235f9b);
+  border-radius: 18px;
+  padding: 27px 30px;
+  color: #fff;
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  justify-content: space-between;
+}
+.ch-riesgo .cp-risk-copy {
+  max-width: 570px;
+}
+.ch-riesgo .cp-risk-copy .cp-eyebrow {
+  color: #acd2fb;
+}
+.ch-riesgo .cp-risk-copy h2 {
+  font-size: 23px;
+  line-height: 1.3;
+  margin: 10px 0;
+}
+.ch-riesgo .cp-risk-copy p {
+  font-size: 12px;
+  line-height: 1.65;
+  color: #d3e5fa;
+}
+.ch-riesgo .cp-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 18px;
+}
+.ch-riesgo .cp-hero-meta span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #ffffff20;
+  border: 1px solid #ffffff25;
+  border-radius: 25px;
+  padding: 9px 11px;
+  font-size: 10px;
+}
+.ch-riesgo .cp-gauge {
+  width: 220px;
+  min-width: 220px;
+  position: relative;
+}
+.ch-riesgo .cp-gauge svg {
+  width: 100%;
+  display: block;
+}
+.ch-riesgo .cp-gauge-inner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ch-riesgo .cp-gauge-inner strong {
+  font-size: 37px;
+}
+.ch-riesgo .cp-gauge-inner strong small {
+  font-size: 15px;
+  color: #d1e6fc;
+}
+.ch-riesgo .cp-gauge-inner span {
+  font-size: 10px;
+  letter-spacing: 1px;
+  font-weight: 800;
+  color: #ffcb7b;
+}
+.ch-riesgo .cp-risk-level {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 15px 0;
+}
+.ch-riesgo .cp-risk-level > div {
+  border-radius: 11px;
+  border: 1px solid #e0eafa;
+  background: #fff;
+  padding: 14px;
+  text-align: center;
+  font-weight: 750;
+  font-size: 12px;
+}
+.ch-riesgo .cp-risk-level > div.active {
+  border-color: #ffd89d;
+  background: #fff8eb;
+}
+.ch-riesgo .cp-risk-level small {
+  font-size: 10px;
+  color: #8396af;
+  margin-left: 6px;
+}
+.ch-riesgo .cp-risk-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+.ch-riesgo .green {
+  background: #1fa873;
+}
+.ch-riesgo .orange {
+  background: #f0aa3c;
+}
+.ch-riesgo .red {
+  background: #dc5360;
+}
+.ch-riesgo .cp-factor-title {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.ch-riesgo .cp-factor-title p {
+  margin: 5px 0 0;
+}
+.ch-riesgo .cp-factor-icon {
+  background: #edf5ff;
+  color: #2679df;
+  padding: 11px;
+  border-radius: 11px;
+}
+.ch-riesgo .cp-risk-item {
+  padding: 12px 0;
+}
+.ch-riesgo .cp-risk-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.ch-riesgo .cp-risk-label strong {
+  color: #627b9d;
+}
+.ch-riesgo .cp-risk-track {
+  height: 9px;
+  border-radius: 15px;
+  background: #e9eff6;
+  overflow: hidden;
+}
+.ch-riesgo .cp-risk-track span {
+  display: block;
+  height: 100%;
+  border-radius: 15px;
+}
+.ch-riesgo .cp-suggestion-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 11px;
+}
+.ch-riesgo .cp-suggestion {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid #e7edf6;
+  background: #f7faff;
+}
+.ch-riesgo .cp-suggestion-n {
+  font-weight: 800;
+  color: #a4b8d6;
+  font-size: 13px;
+}
+.ch-riesgo .cp-suggestion svg {
+  color: #3178cf;
+  flex-shrink: 0;
+}
+.ch-riesgo .cp-suggestion strong {
+  display: block;
+  font-size: 12px;
+}
+.ch-riesgo .cp-suggestion small {
+  display: block;
+  color: #8294ad;
+  font-size: 10px;
+  line-height: 1.5;
+  margin-top: 7px;
+}
+.ch-riesgo .cp-actions .cp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+@media (max-width: 900px) {
+  .ch-riesgo .cp-suggestion-list {
+    grid-template-columns: 1fr;
+  }
+  .ch-riesgo .cp-gauge {
+    width: 160px;
+    min-width: 160px;
+  }
+}
+@media (max-width: 600px) {
+  .ch-riesgo .cp-gauge {
+    display: none;
+  }
+  .ch-riesgo .cp-risk-hero {
+    padding: 20px;
+  }
+  .ch-riesgo .cp-risk-level {
+    gap: 4px;
+  }
+  .ch-riesgo .cp-risk-level > div {
+    padding: 10px 3px;
+  }
+  .ch-riesgo .cp-risk-level small {
+    display: block;
+    margin: 5px 0 0;
+  }
+}
+
+
+/* ==========================================
+   CYBER-HYDROVOLT
+   MEJORAS DE TIPOGRAFÍA Y LEGIBILIDAD
+   NIVEL DE RIESGO
+   ========================================== */
+
+/* Encabezado principal */
+.ch-riesgo .cp-heading h1 {
+  font-size: clamp(28px, 2.4vw, 36px);
+  line-height: 1.2;
+  letter-spacing: -0.7px;
+}
+
+.ch-riesgo .cp-back {
+  font-size: 16px;
+}
+
+.ch-riesgo .cp-subtitle {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.ch-riesgo .cp-status {
+  font-size: 13px;
+  padding: 10px 15px;
+}
+
+/* Banner de nivel de riesgo */
+.ch-riesgo .cp-eyebrow {
+  font-size: 13px;
+}
+
+.ch-riesgo .cp-risk-copy h2 {
+  font-size: clamp(25px, 2.2vw, 31px);
+  line-height: 1.3;
+}
+
+.ch-riesgo .cp-risk-copy p {
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.ch-riesgo .cp-hero-meta span {
+  font-size: 13px;
+  padding: 10px 13px;
+}
+
+/* Indicador circular de riesgo */
+.ch-riesgo .cp-gauge-inner strong {
+  font-size: 42px;
+}
+
+.ch-riesgo .cp-gauge-inner strong small {
+  font-size: 17px;
+}
+
+.ch-riesgo .cp-gauge-inner span {
+  font-size: 13px;
+}
+
+/* Niveles Bajo, Medio y Alto */
+.ch-riesgo .cp-risk-level > div {
+  font-size: 15px;
+  padding: 17px;
+}
+
+.ch-riesgo .cp-risk-level small {
+  font-size: 13px;
+}
+
+/* Paneles */
+.ch-riesgo .cp-panel h2 {
+  font-size: 19px;
+  line-height: 1.35;
+}
+
+.ch-riesgo .cp-muted {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Factores de riesgo */
+.ch-riesgo .cp-risk-label {
+  font-size: 15px;
+  margin-bottom: 10px;
+}
+
+.ch-riesgo .cp-risk-label strong {
+  font-size: 15px;
+}
+
+.ch-riesgo .cp-risk-item {
+  padding: 15px 0;
+}
+
+.ch-riesgo .cp-risk-track {
+  height: 11px;
+}
+
+/* Acciones recomendadas */
+.ch-riesgo .cp-suggestion {
+  padding: 18px;
+  gap: 12px;
+}
+
+.ch-riesgo .cp-suggestion-n {
+  font-size: 16px;
+}
+
+.ch-riesgo .cp-suggestion strong {
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.ch-riesgo .cp-suggestion small {
+  font-size: 14px;
+  line-height: 1.55;
+  margin-top: 9px;
+}
+
+/* Botones */
+.ch-riesgo .cp-btn {
+  font-size: 14px;
+  padding: 12px 17px;
+}
+
+.ch-riesgo .cp-pill {
+  font-size: 13px;
+  padding: 7px 12px;
+}
+
+/* Ajustes para pantallas pequeñas */
+@media (max-width: 600px) {
+  .ch-riesgo .cp-heading h1 {
+    font-size: 26px;
+  }
+
+  .ch-riesgo .cp-risk-copy h2 {
+    font-size: 23px;
+  }
+
+  .ch-riesgo .cp-risk-copy p {
+    font-size: 14px;
+  }
+
+  .ch-riesgo .cp-risk-level > div {
+    font-size: 13px;
+    padding: 12px 5px;
+  }
+
+  .ch-riesgo .cp-risk-level small {
+    font-size: 12px;
+  }
+
+  .ch-riesgo .cp-panel h2 {
+    font-size: 17px;
+  }
+
+  .ch-riesgo .cp-suggestion strong {
+    font-size: 15px;
+  }
+
+  .ch-riesgo .cp-suggestion small {
+    font-size: 13px;
+  }
+}

@@ -1,0 +1,116 @@
+
+/* =========================================
+   CYBER-HYDROVOLT - ESTILOS GLOBALES
+========================================= */
+
+:root {
+  /* Separaciones generales */
+  --ch-page-padding-x: 30px;
+  --ch-page-padding-y: 28px;
+
+  --ch-heading-gap: 27px;
+  --ch-content-max-width: 1600px;
+  --ch-section-gap: 20px;
+  --ch-card-gap: 16px;
+
+  /* Encabezados */
+  --ch-title-size: 38px;
+  --ch-subtitle-size: 16px;
+
+  /* Colores */
+  --ch-primary: #1265d2;
+  --ch-text: #112b50;
+  --ch-text-secondary: #587198;
+
+  --ch-background: #f2f7fe;
+  --ch-surface: #ffffff;
+  --ch-border: #d7e6f8;
+
+  /* Bordes */
+  --ch-card-radius: 16px;
+}
+
+/* Contenedor reutilizable para páginas */
+
+.ch-page {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Encabezado compartido */
+
+.ch-page-heading {
+  margin-bottom: var(--ch-heading-gap);
+}
+
+.ch-page-title {
+  margin: 0 0 7px;
+  font-size: var(--ch-title-size);
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--ch-text);
+}
+
+.ch-page-subtitle {
+  margin: 0;
+  font-size: var(--ch-subtitle-size);
+  color: var(--ch-text-secondary);
+}
+
+/* Separación entre secciones */
+
+.ch-page-section {
+  margin-bottom: var(--ch-section-gap);
+}
+
+/* Espaciado entre tarjetas */
+
+.ch-page-grid {
+  display: grid;
+  gap: var(--ch-card-gap);
+}
+
+@media (max-width: 700px) {
+  :root {
+    --ch-page-padding-x: 16px;
+    --ch-page-padding-y: 20px;
+    --ch-title-size: 28px;
+  }
+}
+
+/* Estructura compartida: nunca afecta al menú ni a la pantalla de login. */
+.ch-app-content > .ch-page-shell,
+.ch-app-content > .ch-home,
+.ch-app-content > .cy-module,
+.ch-app-content > .mon-root,
+.ch-app-content > .ia-root {
+  width: 100%;
+  max-width: var(--ch-content-max-width);
+  min-width: 0;
+  margin-inline: auto;
+}
+
+/* Encabezado compartido: usado por Centro de alertas y Reportes. */
+.ch-shared-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin: 0 4px var(--ch-heading-gap);
+}
+.ch-shared-header-title {
+  font-size: var(--ch-title-size);
+  line-height: 1.2;
+  letter-spacing: -1.1px;
+  font-weight: 800;
+  color: var(--ch-text);
+  margin: 0 0 7px;
+}
+.ch-shared-header-subtitle {
+  font-size: var(--ch-subtitle-size);
+  color: var(--ch-text-secondary);
+}
+@media (max-width: 700px) {
+  .ch-shared-header { gap: 12px; }
+}
