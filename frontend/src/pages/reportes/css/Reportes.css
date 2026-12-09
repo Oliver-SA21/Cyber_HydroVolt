@@ -1,0 +1,36 @@
+/* Cyber-HydroVolt · Reportes. Sin controles ni datos nuevos. */
+.rp-page {
+  width:100%; max-width:var(--ch-content-max-width,1600px); margin:0 auto;
+  color:#17335b; font-family:inherit; font-size:15px;
+}
+.rp-page, .rp-page * { box-sizing:border-box; }
+.rp-page .rp-filters { align-items:center; gap:12px !important; margin-bottom:20px !important; }
+.rp-page .rp-filters select, .rp-page .rp-filters input {
+  min-height:43px; border:1px solid #c7dcf8 !important;
+  border-radius:11px !important; background:#fff !important; color:#17335b !important;
+}
+.rp-page .rp-filters button { min-height:43px; border-radius:11px !important; }
+.rp-page .rp-filters button:hover { filter:brightness(.98); }
+.rp-page .r-metrics { gap:16px !important; margin-bottom:20px !important; }
+.rp-page section { min-width:0; }
+.rp-page section[style] { border-color:#d7e6f8 !important; border-radius:18px !important; box-shadow:0 6px 19px #23558b0d !important; }
+.rp-page table { border-collapse:collapse; }
+.rp-page th { color:#587198; }
+.rp-page tbody tr:hover { background:#f6faff; }
+.rp-page select, .rp-page input, .rp-page textarea { max-width:100%; }
+@media(max-width:1150px) { .rp-page .r-metrics { grid-template-columns:repeat(2,minmax(0,1fr)) !important; } }
+@media(max-width:700px) {
+  .rp-page .rp-filters > select, .rp-page .rp-filters > input { width:100% !important; }
+  .rp-page .rp-filters > button { flex:1 1 auto; margin-left:0 !important; }
+}
+@media(max-width:430px) { .rp-page .r-metrics { grid-template-columns:1fr !important; } }
+
+
+/* Estilos existentes trasladados desde Reportes.jsx. */
+@media(max-width:1000px){.r-metrics{grid-template-columns:repeat(2,1fr)!important}}
+/* Estilos existentes trasladados desde GenerarReporte.jsx. */
+@media(max-width:1000px){.r-grid{grid-template-columns:1fr!important}}@media(max-width:650px){.r-fields{grid-template-columns:1fr!important}}
+/* Estilos existentes trasladados desde VistaPrevia.jsx. */
+@media print{body *{visibility:hidden!important}#ch-reporte-imprimible,#ch-reporte-imprimible *{visibility:visible!important}#ch-reporte-imprimible{position:absolute;left:0;top:0;max-width:none!important;border:0!important;width:100%!important} }
+/* Estilos existentes trasladados desde EstadisticasAlertas.jsx. */
+@media(max-width:1100px){.r-grid{grid-template-columns:1fr!important}.r-metrics{grid-template-columns:repeat(2,1fr)!important}}

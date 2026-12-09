@@ -235,12 +235,6 @@ export default function ReglasNotificaciones({ onBack }) {
           </p>
         </section>
       </div>
-
-      <style>{`
-        @media(max-width:1050px){
-          .ca-grid{grid-template-columns:1fr!important}
-        }
-      `}</style>
     </>
   );
 }

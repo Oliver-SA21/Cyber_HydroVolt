@@ -1,0 +1,27 @@
+/* Componentes compartidos originales de Centro de alertas y Reportes. */
+.ch-shared-header {
+  display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap;
+  gap:18px; margin:0 4px var(--ch-heading-gap,27px);
+}
+.ch-shared-header-title {
+  margin:0 0 7px; color:var(--ch-text,#112b50);
+  font-size:var(--ch-title-size,38px); font-weight:800; line-height:1.2; letter-spacing:-.8px;
+}
+.ch-shared-header-subtitle { color:var(--ch-text-secondary,#587198); font-size:16px; line-height:1.45; }
+.ch-shared-header-title button { text-decoration:none; }
+.ch-shared-header-title button:hover { text-decoration:underline; }
+.ca-page .anim-metrica, .rp-page .anim-metrica {
+  border-radius:17px !important; padding:20px !important; min-height:112px !important;
+  border-color:#d8e7f9 !important; box-shadow:0 5px 20px #1644740c !important;
+  position:relative; overflow:hidden;
+}
+.ca-page .anim-metrica::after, .rp-page .anim-metrica::after {
+  content:""; position:absolute; right:-18px; bottom:-52px; width:60%; height:85px;
+  border-radius:65% 40% 0 0; background:#e8f2ff; z-index:0; pointer-events:none;
+}
+.ca-page .anim-metrica > *, .rp-page .anim-metrica > * { position:relative; z-index:1; }
+.ca-page .anim-modal, .rp-page .anim-modal { border-radius:18px !important; }
+.ca-page button, .rp-page button { transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease; }
+.ca-page :is(button,input,select,textarea):focus-visible,
+.rp-page :is(button,input,select,textarea):focus-visible { outline:2px solid #2c80d5; outline-offset:2px; }
+@media(max-width:700px) { .ch-shared-header-title { font-size:28px; } .ch-shared-header { margin-bottom:20px; } }

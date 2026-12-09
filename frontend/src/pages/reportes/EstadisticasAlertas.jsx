@@ -134,7 +134,6 @@ export default function EstadisticasAlertas({ onBack }) {
           </tbody>
         </table>
       </section>
-      <style>{`@media(max-width:1100px){.r-grid{grid-template-columns:1fr!important}.r-metrics{grid-template-columns:repeat(2,1fr)!important}}`}</style>
     </>
   );
 }

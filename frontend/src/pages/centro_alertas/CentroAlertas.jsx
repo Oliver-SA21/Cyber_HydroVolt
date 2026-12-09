@@ -1,3 +1,4 @@
+import "./css/CentroAlertas.css";
 import { useState, useEffect } from "react";
 import { useSimulacion } from "../../context/SimulacionContext.jsx";
 import {
@@ -150,7 +151,7 @@ export default function CentroAlertas({ onNavigate }) {
   };
 
   return (
-    <div className="anim-scope ch-page-shell" style={{ fontSize: 17 }}>
+    <div className="anim-scope ch-page-shell ca-page">
       <div className="anim-vista" key={vista}>
         {vista === "reglas" ? (
           <ReglasNotificaciones onBack={vistaPrincipal} />
@@ -214,6 +215,7 @@ export default function CentroAlertas({ onNavigate }) {
 
             {/* FILTROS Y BOTONES */}
             <div
+              className="ca-filters"
               style={{
                 display: "flex",
                 gap: 14,
@@ -862,23 +864,6 @@ export default function CentroAlertas({ onNavigate }) {
       )}
 
       {/* DISEÑO RESPONSIVO */}
-      <style>
-        {`
-          @media(max-width:1050px) {
-            .ca-grid {
-              grid-template-columns: 1fr !important;
-            }
-            .ca-metricas {
-              grid-template-columns: repeat(2,minmax(0,1fr)) !important;
-            }
-          }
-          @media(max-width:550px) {
-            .ca-metricas {
-              grid-template-columns: 1fr !important;
-            }
-          }
-        `}
-      </style>
     </div>
   );
 }

@@ -145,7 +145,7 @@ function Login({ onLogin }) {
 
             <form noValidate onSubmit={handleSubmit}>
               {/* CORREO */}
-              <label htmlFor="login-email">Correo institucional</label>
+              <label htmlFor="login-email">Correo Electronico</label>
 
               <div className="login-input-wrapper">
                 <Mail size={21} aria-hidden="true" />

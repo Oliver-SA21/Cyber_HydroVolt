@@ -1,3 +1,4 @@
+import "./css/Reportes.css";
 import { useState } from "react";
 import {
   Cabecera,
@@ -144,6 +145,7 @@ export default function Reportes({ onNavigate }) {
           <>
             <Cabecera titulo="Reportes" subtitulo="Historial y exportación" />
             <div
+              className="rp-filters"
               style={{
                 display: "flex",
                 gap: 13,
@@ -279,7 +281,7 @@ export default function Reportes({ onNavigate }) {
   };
 
   return (
-    <div className="anim-scope ch-page-shell" style={{ fontSize: 17 }}>
+    <div className="anim-scope ch-page-shell rp-page">
       <div className="anim-vista" key={vista}>
         {contenido()}
       </div>
@@ -294,7 +296,6 @@ export default function Reportes({ onNavigate }) {
           onExport={exportarDatos}
         />
       )}
-      <style>{`@media(max-width:1000px){.r-metrics{grid-template-columns:repeat(2,1fr)!important}}`}</style>
     </div>
   );
 }

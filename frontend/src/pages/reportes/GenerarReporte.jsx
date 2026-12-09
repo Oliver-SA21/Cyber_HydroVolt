@@ -182,7 +182,6 @@ export default function GenerarReporte({
           </p>
         </section>
       </div>
-      <style>{`@media(max-width:1000px){.r-grid{grid-template-columns:1fr!important}}@media(max-width:650px){.r-fields{grid-template-columns:1fr!important}}`}</style>
     </>
   );
 }

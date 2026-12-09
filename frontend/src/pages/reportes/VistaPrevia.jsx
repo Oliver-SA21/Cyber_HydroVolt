@@ -124,7 +124,6 @@ export default function VistaPrevia({ config, onBack, onCSV, onPDF }) {
           </p>
         </article>
       </section>
-      <style>{`@media print{body *{visibility:hidden!important}#ch-reporte-imprimible,#ch-reporte-imprimible *{visibility:visible!important}#ch-reporte-imprimible{position:absolute;left:0;top:0;max-width:none!important;border:0!important;width:100%!important} }`}</style>
     </>
   );
 }

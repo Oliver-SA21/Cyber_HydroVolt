@@ -1,3 +1,4 @@
+import "./css/UI.css";
 import React from "react";
 import ContadorAnimado from "../../components/ContadorAnimado.jsx";
 
