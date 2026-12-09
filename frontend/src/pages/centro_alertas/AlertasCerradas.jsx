@@ -100,13 +100,13 @@ export default function AlertasCerradas({ alertas, onBack, onOpen }) {
         style={{
           ...panel,
           padding: 0,
-          minHeight: 620,
+          minHeight: 0,
           display: "flex",
           flexDirection: "column",
         }}
       >
         <div style={{ overflowX: "auto", flex: 1 }}>
-          <table
+          <table className="ch-data-table"
             style={{
               borderCollapse: "collapse",
               width: "100%",

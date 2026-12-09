@@ -5,13 +5,18 @@
 }
 .ch-shared-header-title {
   margin:0 0 7px; color:var(--ch-text,#112b50);
-  font-size:var(--ch-title-size,38px); font-weight:800; line-height:1.2; letter-spacing:-.8px;
+  font-size:var(--ch-title-size,40px); font-weight:800; line-height:1.18; letter-spacing:-.8px;
 }
-.ch-shared-header-subtitle { color:var(--ch-text-secondary,#587198); font-size:16px; line-height:1.45; }
+.ch-shared-header-subtitle {
+  color:var(--ch-text-secondary,#587198);
+  font-size:17px;
+  line-height:1.5;
+}
 .ch-shared-header-title button { text-decoration:none; }
 .ch-shared-header-title button:hover { text-decoration:underline; }
+
 .ca-page .anim-metrica, .rp-page .anim-metrica {
-  border-radius:17px !important; padding:20px !important; min-height:112px !important;
+  border-radius:18px !important; padding:21px !important; min-height:114px !important;
   border-color:#d8e7f9 !important; box-shadow:0 5px 20px #1644740c !important;
   position:relative; overflow:hidden;
 }
@@ -24,4 +29,75 @@
 .ca-page button, .rp-page button { transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease; }
 .ca-page :is(button,input,select,textarea):focus-visible,
 .rp-page :is(button,input,select,textarea):focus-visible { outline:2px solid #2c80d5; outline-offset:2px; }
-@media(max-width:700px) { .ch-shared-header-title { font-size:28px; } .ch-shared-header { margin-bottom:20px; } }
+@media(max-width:700px) {
+  .ch-shared-header-title { font-size:29px; }
+  .ch-shared-header-subtitle { font-size:15px; }
+  .ch-shared-header { margin-bottom:20px; }
+}
+
+/* Tablas uniformes de Cyber-HydroVolt: solo componentes de Alertas y Reportes. */
+.ca-page .ch-data-table, .rp-page .ch-data-table {
+  width: 100%; border-collapse: separate !important; border-spacing: 0;
+  font-size: 15px !important; color: #17335b;
+}
+.ca-page .ch-data-table thead tr, .rp-page .ch-data-table thead tr {
+  background: #eef5fe !important;
+}
+.ca-page .ch-data-table th, .rp-page .ch-data-table th {
+  padding: 15px 18px !important;
+  color: #506b8f !important; background: #eef5fe !important;
+  text-align: left !important; font-size: 14px !important; font-weight: 700 !important;
+  white-space: nowrap; border-bottom: 1px solid #d8e6f5 !important;
+}
+.ca-page .ch-data-table td, .rp-page .ch-data-table td {
+  padding: 14px 18px !important; font-size: 15px !important;
+  line-height: 1.5; vertical-align: middle;
+  border-bottom: 1px solid #e2ebf6 !important;
+}
+.ca-page .ch-data-table tbody tr, .rp-page .ch-data-table tbody tr {
+  transition: background-color .18s ease;
+}
+.ca-page .ch-data-table tbody tr:nth-child(even), .rp-page .ch-data-table tbody tr:nth-child(even) {
+  background: #f8fbff;
+}
+.ca-page .ch-data-table tbody tr:hover, .rp-page .ch-data-table tbody tr:hover {
+  background: #edf5ff !important;
+}
+.ca-page .ch-data-table tbody tr:last-child td, .rp-page .ch-data-table tbody tr:last-child td {
+  border-bottom: 0 !important;
+}
+.ca-page .ch-data-table td > span, .rp-page .ch-data-table td > span {
+  font-size: 12.5px !important;
+}
+@media (max-width: 760px) {
+  .ca-page .ch-data-table, .rp-page .ch-data-table { min-width: 650px; }
+}
+@media print {
+  .rp-page .ch-data-table { min-width: 0; }
+}
+
+/* Encabezados secundarios compactos: mismo patrón que las páginas de Dashboard. */
+.ch-shared-back {
+  display:inline-flex; align-items:center; background:none; border:0;
+  color:#1269d0; font:inherit; font-size:15px; font-weight:700;
+  cursor:pointer; padding:0; margin:0 0 9px;
+}
+.ch-shared-back:hover { text-decoration:underline; }
+
+/* Gráficas compartidas: Reportes y Detalle de alertas. */
+.ch-monitor-graph {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: hidden;
+}
+.ch-monitor-graph-tick,
+.ch-monitor-graph-time,
+.ch-monitor-graph-threshold {
+  fill: #607695;
+  font-size: 15px;
+  font-family: inherit;
+}
+.ch-monitor-graph-threshold { font-size: 14px; }
+.ch-monitor-graph-anomaly { fill: #dc3535; font-size: 15px; font-family: inherit; }
+.ch-monitor-graph-value { fill: #163762; font-size: 17px; font-weight: 700; font-family: inherit; }

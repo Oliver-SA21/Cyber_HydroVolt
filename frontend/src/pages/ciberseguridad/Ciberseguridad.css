@@ -684,3 +684,31 @@
     flex-wrap: wrap;
   }
 }
+
+/* Encabezados secundarios: misma jerarquía visual que Dashboard. */
+.cy-header-detail {
+  align-items: flex-start;
+}
+.cy-header-copy { min-width: 0; }
+.cy-header-detail .cy-back {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0 8px;
+  color: #2674d2;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+}
+.cy-header-detail .cy-back:hover { color: #1155a5; text-decoration: underline; }
+.cy-header-detail h1 {
+  margin: 0 0 7px;
+  font-size: clamp(27px, 2.2vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  line-height: 1.2;
+}
+.cy-header-detail .cy-sub { margin: 0; }
+@media (max-width: 640px) {
+  .cy-header-detail h1 { font-size: 28px; }
+}

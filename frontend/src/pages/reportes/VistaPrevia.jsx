@@ -83,7 +83,7 @@ export default function VistaPrevia({ config, onBack, onCSV, onPDF }) {
             hot={8}
             threshold={100}
           />
-          <table style={{ borderCollapse: "collapse", width: "100%" }}>
+          <table className="ch-data-table" style={{ borderCollapse: "collapse", width: "100%" }}>
             <thead>
               <tr style={{ background: C.gray }}>
                 {["Fecha", "Evento", "Tipo", "Riesgo"].map((x) => (

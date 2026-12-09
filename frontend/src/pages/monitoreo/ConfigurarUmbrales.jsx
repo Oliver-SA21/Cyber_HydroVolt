@@ -39,13 +39,13 @@ export default function ConfigurarUmbrales({
   };
   return (
     <section>
-      <header className="mon-head">
-        <h1>
-          <button type="button" className="mon-crumb" onClick={onBack}>
-            Monitoreo
-          </button>{" "}
-          › Configurar umbrales
-        </h1>
+      <header className="mon-head mon-head-detail">
+        <div>
+          <button type="button" className="mon-crumb mon-back-link" onClick={onBack}>
+            ‹ Monitoreo
+          </button>
+          <h1>Configurar umbrales</h1>
+        </div>
       </header>
       <Panel title="Umbrales por sensor">
         <div className="mon-table-scroll">

@@ -51,23 +51,19 @@ export function Title({
   subtitle = "Central Hidroeléctrica Cyber-HydroVolt",
 }) {
   return (
-    <div className="cy-header">
-      <div>
-        <h1>
-          {detail ? (
-            <>
-              <button className="cy-back" onClick={onBack}>
-                {section}
-              </button>
-              <span> › {detail}</span>
-            </>
-          ) : (
-            section
-          )}
-        </h1>
-        <p className="cy-sub">
-          <ShieldCheck size={20} /> {subtitle}
-        </p>
+    <header className={`cy-header ${detail ? "cy-header-detail" : ""}`}>
+      <div className="cy-header-copy">
+        {detail && onBack && (
+          <button type="button" className="cy-back" onClick={onBack}>
+            ‹ {section}
+          </button>
+        )}
+        <h1>{detail || section}</h1>
+        {subtitle && (
+          <p className="cy-sub">
+            <ShieldCheck size={20} /> {subtitle}
+          </p>
+        )}
       </div>
       {badge ? (
         <Pill tone={badge === "Sospechosa" ? "red" : "green"}>{badge}</Pill>
@@ -76,7 +72,7 @@ export function Title({
           <Radio size={18} /> {aside || "Red industrial simulada"}
         </span>
       )}
-    </div>
+    </header>
   );
 }
 export function Pill({ tone = "neutral", children }) {

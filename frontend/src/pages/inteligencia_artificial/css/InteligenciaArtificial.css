@@ -6,7 +6,7 @@
   margin:0 auto;
   color:#102f55;
   font-family:"Segoe UI",Arial,Helvetica,sans-serif;
-  font-size:15px;
+  font-size:16px;
  }
 
  .ia-root button,.ia-root input,.ia-root select{
@@ -18,7 +18,7 @@
  .ia-root h1,.ia-root h2{font-weight:400}
 
  .ia-root h1{
-  font-size:var(--ch-title-size,38px);
+  font-size:var(--ch-title-size,40px);
   line-height:1.2;
   font-weight:800;
   color:#102f55;
@@ -28,7 +28,7 @@
 
  .ia-root h2{
   color:#12365f;
-  font-size:16px;
+  font-size:18px;
   font-weight:700;
   margin:0 0 16px;
  }
@@ -56,7 +56,7 @@
 
  .ia-muted{
   color:#7186a1;
-  font-size:12px;
+  font-size:13px;
  }
 
  .ia-note{
@@ -107,12 +107,12 @@
  }
 
  .ia-metric span{
-  font-size:12px;
+  font-size:13px;
   color:#6d819d;
  }
 
  .ia-metric strong{
-  font-size:26px;
+  font-size:28px;
   font-weight:750;
   color:#12365f;
   line-height:1.1;
@@ -160,7 +160,7 @@
  .ia-table{
   border-collapse:collapse;
   width:100%;
-  font-size:13px;
+  font-size:15px;
   color:#193b63;
   text-align:left;
  }
@@ -168,7 +168,7 @@
  .ia-table th{
   background:#f2f7ff;
   color:#526e91;
-  font-size:12px;
+  font-size:15px;
   font-weight:650;
   white-space:nowrap;
   padding:13px 17px;
@@ -227,8 +227,8 @@
   min-width:65px;
   padding:6px 10px;
   text-align:center;
-  font-size:11px;
-  font-weight:650;
+  font-size:12.5px;
+  font-weight:700;
  }
 
  .ia-tag.red{
@@ -255,7 +255,7 @@
   background:#fff;
   color:#24527f;
   min-width:0;
-  font-size:12px;
+  font-size:15px;
   font-weight:600;
   transition:background .2s,border-color .2s;
  }
@@ -334,7 +334,7 @@
 
  .ia-bar-col small{
   color:#647d9c;
-  font-size:12px;
+  font-size:13px;
   text-align:center;
   margin:12px 0 0;
   min-height:18px;
@@ -350,7 +350,7 @@
 
  .ia-legend{
   color:#7186a1;
-  font-size:12px;
+  font-size:13px;
  }
 
  /* PARAMETROS */
@@ -364,7 +364,7 @@
 
  .ia-param span{
   color:#7186a1;
-  font-size:12px;
+  font-size:13px;
  }
 
  .ia-param strong{
@@ -387,7 +387,7 @@
   align-items:center;
   justify-content:center;
   text-align:center;
-  font-size:14px;
+  font-size:15px;
   min-height:45px;
  }
 
@@ -426,7 +426,7 @@
  .ia-matrix-stats strong{
   color:#12365f;
   font-weight:400;
-  font-size:36px;
+  font-size:38px;
  }
 
  .ia-matrix-layout{
@@ -516,7 +516,7 @@
  }
 
  .ia-split{
-  font-size:12px;
+  font-size:13px;
   color:#7186a1;
  }
 
@@ -589,7 +589,7 @@
 
  .ia-flow-arrow{
   color:#7186a1;
-  font-size:27px;
+  font-size:29px;
  }
 
  .ia-root button:focus-visible{
@@ -648,11 +648,11 @@
 
   .ia-matrix-cell{
    min-height:65px;
-   font-size:19px;
+   font-size:21px;
   }
 
   .ia-matrix-label{
-   font-size:11px;
+   font-size:13px;
   }
 
   .ia-table{
@@ -665,7 +665,7 @@
   }
 
   .ia-head h1{
-   font-size:23px;
+   font-size:25px;
   }
  }
 
@@ -678,7 +678,7 @@
 /* Ajustes visuales compartidos con Dashboard; sin cambios funcionales. */
 .ia-root { max-width: var(--ch-content-max-width, 1600px); margin-inline: auto; }
 .ia-head { margin-bottom: var(--ch-heading-gap, 27px); }
-.ia-root h1 { font-size: var(--ch-title-size, 38px); font-weight: 800; }
+.ia-root h1 { font-size: var(--ch-title-size, 40px); font-weight: 800; }
 .ia-box, .ia-metric { border: 1px solid #d7e6f8; box-shadow: 0 5px 19px #23558b0d; }
 .ia-box { border-radius: 18px; }
 .ia-metric { border-radius: 16px; min-height: 108px; }
@@ -686,3 +686,11 @@
 .ia-root button:focus-visible, .ia-root input:focus-visible, .ia-root select:focus-visible { outline: 2px solid #358ce8; outline-offset: 2px; }
 @media (max-width: 700px) { .ia-root h1 { font-size: 28px; } }
 
+
+
+/* Ajustes finales de legibilidad */
+.ia-root .ia-box, .ia-root .ia-metric { border-radius: 16px; }
+.ia-root .ia-button { min-height: 42px; }
+.ia-root .ia-table td { line-height: 1.55; }
+.ia-root .ia-note, .ia-root .ia-muted { font-size: 14px; }
+@media (max-width: 700px) { .ia-root h1 { font-size: 29px; } }

@@ -25,10 +25,10 @@ export default function HistorialReportes({
   onPreview,
   reportes = reportesIniciales,
 }) {
-  const [texto, setTexto] = useState(""),
-    [tipo, setTipo] = useState(""),
-    [formato, setFormato] = useState(""),
-    [pagina, setPagina] = useState(0);
+  const [texto, setTexto] = useState("");
+  const [tipo, setTipo] = useState("");
+  const [formato, setFormato] = useState("");
+  const [pagina, setPagina] = useState(0);
 
   const arr = reportes.filter(
     (x) =>
@@ -56,15 +56,15 @@ export default function HistorialReportes({
   };
 
   return (
-    <>
+    <div className="rp-historial">
       <Cabecera titulo="Reportes › Historial" onBack={onBack} />
-      <div
-        style={{ display: "flex", gap: 15, flexWrap: "wrap", marginBottom: 25 }}
-      >
+
+      <div className="rp-historial-toolbar">
         <input
+          className="rp-historial-search"
           placeholder="Buscar reporte"
           aria-label="Buscar reporte"
-          style={{ ...field, width: 330 }}
+          style={field}
           value={texto}
           onChange={(e) => {
             setTexto(e.target.value);
@@ -105,57 +105,41 @@ export default function HistorialReportes({
           <option>CSV</option>
           <option>Excel</option>
         </select>
-        <button style={{ ...blueBtn, marginLeft: "auto" }} onClick={onNuevo}>
+        <button
+          className="rp-historial-new"
+          style={blueBtn}
+          onClick={onNuevo}
+        >
           + Nuevo reporte
         </button>
       </div>
-      <section
-        style={{
-          ...panel,
-          padding: 0,
-          minHeight: 675,
-          display: "flex",
-          flexDirection: "column",
-        }}
-      >
-        <div style={{ flex: 1, overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+
+      <section className="rp-historial-panel" style={{ ...panel, padding: 0 }}>
+        <div className="rp-historial-scroll">
+          <table className="ch-data-table rp-historial-table">
             <thead>
               <tr style={{ background: C.gray }}>
                 {["Nombre", "Tipo", "Periodo", "Formato", "Generado", ""].map(
                   (t, i) => (
-                    <th
-                      key={i}
-                      style={{
-                        padding: 19,
-                        fontWeight: 400,
-                        textAlign: "left",
-                        color: C.muted,
-                      }}
-                    >
-                      {t}
-                    </th>
+                    <th key={i}>{t}</th>
                   ),
                 )}
               </tr>
             </thead>
             <tbody>
               {arr.slice(pagina * 7, pagina * 7 + 7).map((r, i) => (
-                <tr
-                  key={`${r.nombre}-${i}`}
-                  style={{ borderBottom: `1px solid ${C.border}` }}
-                >
-                  {[r.nombre, r.tipo, r.periodo].map((v, k) => (
-                    <td key={k} style={{ padding: 19 }}>
-                      {v}
-                    </td>
-                  ))}
-                  <td>
+                <tr key={`${r.nombre}-${i}`}>
+                  <td className="rp-historial-name">{r.nombre}</td>
+                  <td>{r.tipo}</td>
+                  <td>{r.periodo}</td>
+                  <td className="rp-historial-format">
                     <Etiqueta valor={r.formato} />
                   </td>
-                  <td>{r.generado}</td>
-                  <td>
+                  <td className="rp-historial-date">{r.generado}</td>
+                  <td className="rp-historial-action">
                     <button
+                      type="button"
+                      className="rp-historial-link"
                       style={{ ...btn, border: 0 }}
                       onClick={() =>
                         r.formato === "CSV" || r.formato === "Excel"
@@ -173,21 +157,14 @@ export default function HistorialReportes({
             </tbody>
           </table>
         </div>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            gap: 15,
-            flexWrap: "wrap",
-            padding: 20,
-          }}
-        >
-          <span style={{ color: C.muted }}>
+
+        <div className="rp-historial-footer">
+          <span className="rp-historial-count" style={{ color: C.muted }}>
             Mostrando {arr.length ? pagina * 7 + 1 : 0}–
             {Math.min((pagina + 1) * 7, arr.length)} de {arr.length} reportes de
             demostración
           </span>
-          <div style={{ display: "flex", gap: 10 }}>
+          <div className="rp-historial-pagination">
             <button
               disabled={!pagina}
               style={btn}
@@ -205,6 +182,6 @@ export default function HistorialReportes({
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }

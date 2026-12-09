@@ -67,14 +67,8 @@ export default function EstadoSensores({ onBack, onSensor }) {
   return (
     <section>
       <PageHeader
-        title={
-          <>
-            <button className="mon-crumb" onClick={onBack} type="button">
-              Monitoreo
-            </button>{" "}
-            › Estado de sensores
-          </>
-        }
+        title="Estado de sensores"
+        onBack={onBack}
         SubIcon={Radio}
         subtitle="Red de sensores simulada"
       />
