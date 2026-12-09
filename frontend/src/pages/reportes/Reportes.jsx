@@ -202,34 +202,30 @@ export default function Reportes({ onNavigate }) {
                 + Nuevo reporte
               </button>
             </div>
-            <section style={{ ...panel, marginBottom: 25 }}>
-              <h2 style={{ fontSize: 19, fontWeight: 400 }}>
-                Historial de mediciones
-              </h2>
-              <Graph
-                points={[
-                  45, 55, 50, 63, 59, 68, 64, 73, 69, 64, 60, 63, 55, 70,
-                ]}
-                hot={8}
-                threshold={100}
-              />
-            </section>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(4,1fr)",
-                gap: 20,
-                marginBottom: 26,
-              }}
-              className="r-metrics"
-            >
-              <Metrica label="Promedio" value="73.8" />
-              <Metrica label="Máximo" value="78.0" />
-              <Metrica label="Mínimo" value="68.5" />
-              <Metrica label="Desv. estándar" value="2.4" />
+            <div className="rp-overview">
+              <section className="rp-chart-panel" style={{ ...panel, marginBottom: 0 }}>
+                <h2 className="rp-panel-title" style={{ fontSize: 19, fontWeight: 400 }}>
+                  Historial de mediciones
+                </h2>
+                <div className="rp-chart-wrap">
+                  <Graph
+                    points={[
+                      45, 55, 50, 63, 59, 68, 64, 73, 69, 64, 60, 63, 55, 70,
+                    ]}
+                    hot={8}
+                    threshold={100}
+                  />
+                </div>
+              </section>
+              <div className="r-metrics rp-summary-metrics">
+                <Metrica label="Promedio" value="73.8" />
+                <Metrica label="Máximo" value="78.0" />
+                <Metrica label="Mínimo" value="68.5" />
+                <Metrica label="Desv. estándar" value="2.4" />
+              </div>
             </div>
-            <section style={{ ...panel, padding: 0, overflowX: "auto" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <section className="rp-table-panel" style={{ ...panel, padding: 0, overflowX: "auto" }}>
+              <table className="ch-data-table" style={{ width: "100%", borderCollapse: "collapse" }}>
                 <thead>
                   <tr style={{ background: C.gray }}>
                     {[

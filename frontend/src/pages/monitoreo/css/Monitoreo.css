@@ -725,3 +725,22 @@
     padding: 9px 12px;
   }
 }
+
+/* Encabezado de subapartados: regresar arriba del titulo, como Dashboard. */
+.mon-head-detail .mon-back-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  margin: 0 0 9px;
+  border: 0;
+  background: transparent;
+  color: #1269d0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+  text-decoration: none;
+}
+.mon-head-detail .mon-back-link:hover { color: #0754b8; text-decoration: underline; }
+.mon-head-detail h1 { margin: 0 0 7px; }

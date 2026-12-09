@@ -300,7 +300,7 @@ export default function CentroAlertas({ onNavigate }) {
 
             {/* TABLA Y PANEL DE DETALLE */}
             <div
-              className="ca-grid"
+              className="ca-grid ca-overview-grid"
               style={{
                 display: "grid",
                 gridTemplateColumns: "minmax(0,1.65fr) minmax(320px,.92fr)",
@@ -310,16 +310,17 @@ export default function CentroAlertas({ onNavigate }) {
             >
               {/* TABLA DE ALERTAS */}
               <section
+                className="ca-table-panel"
                 style={{
                   ...panel,
                   padding: 0,
                   display: "flex",
                   flexDirection: "column",
-                  minHeight: 680,
+                  minHeight: 0,
                 }}
               >
-                <div style={{ overflowX: "auto", flex: 1 }}>
-                  <table
+                <div className="ch-table-scroll" style={{ overflowX: "auto", flex: 1 }}>
+                  <table className="ch-data-table"
                     style={{
                       borderCollapse: "collapse",
                       width: "100%",
@@ -419,7 +420,7 @@ export default function CentroAlertas({ onNavigate }) {
 
               {/* PANEL LATERAL */}
               {actual && (
-                <aside style={panel}>
+                <aside className="ca-summary-panel" style={panel}>
                   <div
                     style={{
                       display: "flex",

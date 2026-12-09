@@ -58,14 +58,8 @@ export default function SensorTemperatura({
   return (
     <section>
       <PageHeader
-        title={
-          <>
-            <button type="button" className="mon-crumb" onClick={onBack}>
-              Monitoreo
-            </button>{" "}
-            › Sensor de temperatura
-          </>
-        }
+        title="Sensor de temperatura"
+        onBack={onBack}
         SubIcon={Thermometer}
         subtitle="Turbina 1 · Sensor S5"
         right={<Status tone="alta">Alta</Status>}

@@ -16,7 +16,19 @@ export const REGISTROS = [
 ];
 export const cn = (...names) => names.filter(Boolean).join(' ');
 export function Titulo({ children, onBack, extra }) {
-  return <div className="ia-head"><h1>{onBack ? <><button type="button" className="ia-bread" onClick={onBack}>Inteligencia Artificial</button><span> › {children}</span></> : children}</h1>{extra && <span className="ia-muted">{extra}</span>}</div>;
+  return (
+    <header className={`ia-head ${onBack ? "ia-head-detail" : ""}`}>
+      <div className="ia-head-copy">
+        {onBack && (
+          <button type="button" className="ia-bread" onClick={onBack}>
+            ‹ Inteligencia Artificial
+          </button>
+        )}
+        <h1>{onBack ? children : "Inteligencia Artificial"}</h1>
+      </div>
+      {extra && <span className="ia-muted ia-head-extra">{extra}</span>}
+    </header>
+  );
 }
 export function Caja({ children, className='', style }) { return <section className={cn('ia-box',className)} style={style}>{children}</section>; }
 export function Metricas({ items }) { return <div className="ia-metrics">{items.map(x=><div className="ia-metric" key={x.label}><span>{x.label}</span><strong style={{color:x.color}}><ContadorAnimado valor={x.value}/></strong></div>)}</div>; }

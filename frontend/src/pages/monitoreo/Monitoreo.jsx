@@ -396,10 +396,17 @@ export function PageHeader({
   subtitle = "Central Hidroeléctrica Cyber-HydroVolt",
   SubIcon = Waves,
   right,
+  onBack,
+  backLabel = "Monitoreo",
 }) {
   return (
-    <header className="mon-head">
+    <header className={`mon-head ${onBack ? "mon-head-detail" : ""}`}>
       <div>
+        {onBack && (
+          <button type="button" className="mon-crumb mon-back-link" onClick={onBack}>
+            ‹ {backLabel}
+          </button>
+        )}
         <h1>{title}</h1>
         <p className="mon-sub">
           <SubIcon size={20} /> {subtitle}
@@ -569,7 +576,7 @@ export default function Monitoreo({ onNavigate }) {
         ) : (
           <>
             <PageHeader
-              title={`Monitoreo hidroeléctrico${tab !== "Turbina 1" ? ` › ${tab}` : ""}`}
+              title="Monitoreo hidroeléctrico"
               right={
                 <span className="mon-chip">
                   <Radio size={18} /> Telemetría en tiempo real · Datos

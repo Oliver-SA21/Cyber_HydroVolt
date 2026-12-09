@@ -95,7 +95,7 @@ export default function EstadisticasAlertas({ onBack }) {
         <h2 style={{ padding: "23px 25px 4px", fontSize: 19, fontWeight: 400 }}>
           Componentes con más alertas
         </h2>
-        <table style={{ borderCollapse: "collapse", width: "100%" }}>
+        <table className="ch-data-table" style={{ borderCollapse: "collapse", width: "100%" }}>
           <thead>
             <tr style={{ background: C.gray }}>
               {["Componente", "Alertas", "Tipo principal", "Última alerta"].map(
