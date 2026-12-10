@@ -1,6 +1,6 @@
 # Modelos de datos propuestos
 
-Todos los identificadores UUID; timestamps `timestamptz` UTC; nombres `snake_case`; claves foráneas explícitas; borrado lógico/retención por decidir. Las entidades de este documento son el contrato de diseño y coinciden con el ORM de `backend/models.py`, que tiene **14 tablas**: las 13 entidades implementadas de la tabla más `RevokedToken`. `Scenario` sigue siendo una propuesta no implementada y no cuenta como tabla del ORM. El esquema físico de 45 tablas de `docs/09_database/sql` es un activo de referencia de otra rama y **no** es el esquema que ejecuta la API; su correspondencia sigue pendiente en la decisión 18.
+Todos los identificadores UUID; timestamps `timestamptz` UTC; nombres `snake_case`; claves foráneas explícitas; borrado lógico/retención por decidir. Las entidades de este documento son el contrato de diseño y coinciden con el ORM de `backend/models.py`, que tiene **14 tablas**: las 13 entidades implementadas de la tabla más `RevokedToken`. `Scenario` sigue siendo una propuesta no implementada y no cuenta como tabla del ORM. El esquema físico de 45 tablas de `docs/09_database/sql/legacy` es un activo de referencia de otra rama y **no** es el esquema que ejecuta la API; su correspondencia quedó resuelta en la decisión 18 (`docs/09_database/modelo_definitivo.md`).
 
 | Entidad | Atributos y restricciones | Relaciones |
 |---|---|---|

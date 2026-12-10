@@ -70,16 +70,19 @@ Con PostgreSQL disponible:
 ```
 
 `CHV_AUTO_CREATE_TABLES=false` evita que la aplicación cree tablas fuera de Alembic.
-Hay tres revisiones: `3fbe13d0efed` (esquema inicial del API), `7c2d4f6a9b10`
-(restricciones, emisores técnicos y columnas de reintento del outbox) y `b5e7c1a94d20`
-(tabla `revoked_tokens`, que el ORM declara y la autenticación consulta en cada petición).
-Se comprobaron las cabeceras (`alembic heads`) y se generó el SQL de `upgrade head` en modo
-offline. **No se ejecutó contra un servidor PostgreSQL real en este entorno** (no hay
-servidor). Tampoco se ejecuta completo sobre SQLite porque `ALTER TABLE ... ADD CONSTRAINT`
+Hay cuatro revisiones: `3fbe13d0efed` (esquema inicial del API), `7c2d4f6a9b10`
+(restricciones, emisores técnicos y columnas de reintento del outbox), `b5e7c1a94d20`
+(tabla `revoked_tokens`, que el ORM declara y la autenticación consulta en cada petición) y
+`d41a7e9c3b58` (integridad del modelo: sustitución de sensores, unicidad de anomalías por
+módulo/versión, roles no vacíos y protecciones de solo inserción). Se comprobaron las
+cabeceras (`alembic heads`, una sola) y el SQL de `upgrade head` en modo offline; la migración
+se aplicó, revirtió y volvió a aplicar en **PostgreSQL 18.6** temporal, con `alembic check` sin
+diferencias. Tampoco se ejecuta completo sobre SQLite porque `ALTER TABLE ... ADD CONSTRAINT`
 requiere modo batch; las pruebas crean el esquema con `Base.metadata.create_all`, y
 `test_migrations_consistency.py` comprueba de forma estática que toda tabla del ORM esté
-creada por una migración. La migración alinea el ORM del API (14 tablas) y no elige el
-modelo físico de 45 tablas (decisión 18). Si la base ya contiene datos,
+creada por una migración. La migración alinea el ORM del API (14 tablas); el modelo físico de
+45 tablas queda archivado y no es fuente de esquema (decisión 18 resuelta en
+`docs/09_database/modelo_definitivo.md`). Si la base ya contiene datos,
 validar los valores de `status`, `severity`, `quality`, etc. antes de aplicarla: las
 restricciones nuevas rechazan valores fuera de las listas documentadas.
 
@@ -88,9 +91,10 @@ restricciones nuevas rechazan valores fuera de las listas documentadas.
 Con `CHV_MONGODB_URI` configurado y `pymongo` instalado, el análisis escribe un documento
 `analysis_contexts` por anomalía, con referencias a `anomaly_id`, `measurement_id`,
 `sensor_id` y `device_id`. Es complementario: un fallo de MongoDB no revierte la anomalía
-ni la alerta ya confirmadas en PostgreSQL. **No se ha probado contra un servidor real**;
-sin URI o sin controlador permanece deshabilitado y la API no cae a MongoDB para datos
-relacionales.
+ni la alerta ya confirmadas en PostgreSQL. La colección se define con validador `$jsonSchema` y un
+`collMod` solo se aplica si los documentos existentes cumplen el esquema. Validado contra
+**MongoDB 7.0.16** temporal; sin URI o sin controlador permanece deshabilitado y la API no
+cae a MongoDB para datos relacionales.
 
 ## Telemetría: validación individual y spool local
 

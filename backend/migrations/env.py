@@ -20,7 +20,9 @@ from backend.database import Base  # noqa: E402
 config = context.config
 
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # Keep application loggers alive when Alembic runs in-process (tests, tooling);
+    # the default would disable every logger that is not in alembic.ini.
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 settings = Settings()
 # Escape percent signs because ConfigParser interpolates values.

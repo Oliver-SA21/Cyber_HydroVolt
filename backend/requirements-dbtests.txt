@@ -1,0 +1,8 @@
+# Dependencias SOLO para las pruebas de base de datos (no son de ejecución).
+#   .venv\Scripts\python.exe -m pip install -r backend/requirements-dbtests.txt
+# jsonschema + mongomock: contrato y lógica de MongoDB sin servidor (mongomock NO es MongoDB real).
+# psycopg ya viene en requirements.txt; las pruebas de PostgreSQL requieren además
+# la variable CHV_TEST_POSTGRES_ADMIN_URL (ver backend/tests/test_postgres_schema.py).
+jsonschema>=4.23,<5
+mongomock>=4.3,<5
+pymongo>=4.9,<5

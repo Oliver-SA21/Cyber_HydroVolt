@@ -93,6 +93,14 @@ class TokenData(ORMModel):
 class TokenResponse(ORMModel):
     data: TokenData
 
+class LogoutData(ORMModel):
+    revoked: bool = True
+
+
+class LogoutResponse(ORMModel):
+    data: LogoutData
+
+
 
 class UserOut(ORMModel):
     id: uuid.UUID
@@ -125,7 +133,9 @@ class UserPatch(StrictModel):
     # 422 instead of a silent no-op. Omission still means "no change".
     display_name: str = Field(default=None, max_length=120)
     is_active: bool = Field(default=None)
-    roles: list[Role] = Field(default=None)
+    # A user without roles cannot pass any authorization check; the database
+    # enforces the same rule with ``ck_users_roles_allowed`` (PostgreSQL).
+    roles: list[Role] = Field(default=None, min_length=1)
 
     @model_validator(mode="after")
     def at_least_one(self):

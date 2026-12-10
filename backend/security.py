@@ -22,6 +22,7 @@ from argon2.exceptions import VerifyMismatchError
 from fastapi import Depends, Header, Request, WebSocket
 from jose import JWTError, jwt
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .config import Settings
@@ -87,11 +88,37 @@ def decode_access_token(token: str, settings: Settings) -> dict:
         ) from exc
 
 
-def _token_from_request(request: Request, settings: Settings) -> str | None:
+# Argon2 hash of a throw-away string. Verifying against it when the username does
+# not exist makes unknown and known users cost the same, so response time does
+# not reveal which usernames exist.
+_DUMMY_PASSWORD_HASH = _password_hasher.hash("chv-dummy-password-for-timing")
+
+
+def verify_password_or_dummy(password: str, password_hash: str | None) -> bool:
+    if password_hash is None:
+        verify_password(password, _DUMMY_PASSWORD_HASH)
+        return False
+    return verify_password(password, password_hash)
+
+
+def _token_and_source(
+    request: Request, settings: Settings
+) -> tuple[str | None, str | None]:
+    """Credential used to authenticate a REST request and where it came from.
+
+    A ``Bearer`` header always wins over the cookie and there is no fallback: an
+    invalid header is a 401 even if the cookie is valid.
+    """
     header = request.headers.get("authorization", "")
     if header.lower().startswith("bearer "):
-        return header[7:].strip() or None
-    return request.cookies.get(settings.cookie_name)
+        token = header[7:].strip() or None
+        return token, ("header" if token else None)
+    cookie = request.cookies.get(settings.cookie_name)
+    return cookie, ("cookie" if cookie else None)
+
+
+def _token_from_request(request: Request, settings: Settings) -> str | None:
+    return _token_and_source(request, settings)[0]
 
 
 def get_current_user(
@@ -99,7 +126,7 @@ def get_current_user(
     db: Session = Depends(get_db),
 ) -> User:
     settings: Settings = request.app.state.settings
-    token = _token_from_request(request, settings)
+    token, source = _token_and_source(request, settings)
     if not token:
         raise APIError(401, "UNAUTHENTICATED", "Se requiere autenticación.")
 
@@ -122,7 +149,55 @@ def get_current_user(
     if user is None or not user.is_active:
         raise APIError(401, "UNAUTHENTICATED", "Usuario inexistente o inactivo.")
 
+    # The credential that authenticated this request, for operations that act on
+    # "this session" (logout). Never stored; lives only for the request.
+    request.state.auth_claims = claims
+    request.state.auth_source = source
     return user
+
+
+def revoke_token(db: Session, claims: dict) -> bool:
+    """Persist the revocation of one JWT in the caller's transaction.
+
+    Returns ``True`` if this call recorded the revocation and ``False`` if the row
+    was already there (a concurrent logout with the same token won the race). Only
+    ``jti`` and the original expiry are stored (never the token).
+
+    The insert runs inside a SAVEPOINT and ``IntegrityError`` is caught only around
+    it, so a duplicate can be tolerated without rolling back anything else the
+    caller has already staged. A duplicate is accepted only after confirming that
+    the row really exists; any other integrity failure is re-raised, so a revocation
+    that is not recorded is never reported as done. The caller owns the commit.
+    """
+    jti = claims.get("jti")
+    if not isinstance(jti, str) or not jti:
+        raise APIError(401, "UNAUTHENTICATED", "Token inválido.")
+    expires_at = datetime.fromtimestamp(int(claims["exp"]), tz=timezone.utc)
+    try:
+        with db.begin_nested():  # SAVEPOINT; flushed (and checked) on exit
+            db.add(RevokedToken(jti=jti, expires_at=expires_at))
+    except IntegrityError:
+        # The SAVEPOINT is already rolled back; the session is still usable.
+        if db.scalar(select(RevokedToken.jti).where(RevokedToken.jti == jti)) is None:
+            raise  # not a duplicate: do not hide it
+        return False
+    return True
+
+
+def cookie_holds_jti(request: Request, settings: Settings, jti: str) -> bool:
+    """True if the session cookie carries a valid JWT with this ``jti``.
+
+    Used by logout to decide whether the cookie belongs to the session being
+    closed. A cookie with a different ``jti`` is another, independent session and
+    must be left untouched.
+    """
+    cookie = request.cookies.get(settings.cookie_name)
+    if not cookie:
+        return False
+    try:
+        return decode_access_token(cookie, settings).get("jti") == jti
+    except APIError:
+        return False
 
 
 def require_roles(*roles: str):
@@ -247,6 +322,9 @@ __all__ = [
     "get_telemetry_principal",
     "hash_password",
     "require_roles",
+    "revoke_token",
+    "cookie_holds_jti",
+    "verify_password_or_dummy",
     "utcnow",
     "verify_password",
 ]

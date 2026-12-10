@@ -47,6 +47,19 @@ paths:
           content: {application/json: {schema: {$ref: '#/components/schemas/TokenResponse'}}}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '422': {$ref: '#/components/responses/Validation'}
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Cerrar la sesi?n autenticada
+      description: Revoca ?nicamente el token que autentic? esta solicitud. Las dem?s sesiones independientes del usuario permanecen v?lidas.
+      operationId: AUTH-03
+      responses:
+        '200':
+          description: Sesi?n revocada
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LogoutResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
   /auth/me:
     get:
       tags: [auth]
@@ -334,6 +347,7 @@ components:
       required: [username, password]
       properties: {username: {type: string, minLength: 1, maxLength: 80}, password: {type: string, minLength: 1, maxLength: 128, writeOnly: true}}
     TokenResponse: {type: object, required: [data], properties: {data: {type: object, required: [access_token, token_type, expires_in], properties: {access_token: {type: string}, token_type: {const: bearer}, expires_in: {type: integer, example: 1800}}}}}
+    LogoutResponse: {type: object, required: [data], properties: {data: {type: object, required: [revoked], properties: {revoked: {type: boolean}}}}}
     User: {type: object, required: [id, username, display_name, roles, is_active], properties: {id: {$ref: '#/components/schemas/Uuid'}, username: {type: string}, display_name: {type: string}, roles: {type: array, items: {type: string, enum: [admin, admin_tic, operator]}}, is_active: {type: boolean}, created_at: {$ref: '#/components/schemas/Timestamp'}, updated_at: {$ref: '#/components/schemas/Timestamp'}}}
     UserEnvelope: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/User'}}}
     UserList: {$ref: '#/components/schemas/PagedUsers'}

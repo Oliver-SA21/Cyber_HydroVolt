@@ -295,6 +295,7 @@ def test_postgres_available_never_touches_the_spool(client, auth_headers, demo_s
 def test_outage_keeps_valid_records_pending_and_never_claims_persistence(
     client, auth_headers, demo_sensor, outage
 ):
+    outbox_before = _count(client, OutboxMessage)
     outage.down()
     records = [_rec(demo_sensor, 1), _rec(demo_sensor, 2, value="abc"), _rec(demo_sensor, 3)]
     response = _post(client, auth_headers, records)
@@ -305,7 +306,8 @@ def test_outage_keeps_valid_records_pending_and_never_claims_persistence(
     assert data["rejected"] == 1 and data["rejections"][0]["code"] == "INVALID_RECORD"
     assert data["not_stored"] == 0 and data["duplicates"] == 0
     outage.up()
-    assert _count(client, Measurement) == 0 and _count(client, OutboxMessage) == 0
+    assert _count(client, Measurement) == 0
+    assert _count(client, OutboxMessage) == outbox_before
     assert _pending_lines(client) == 2
 
 

@@ -1,14 +1,32 @@
-"""SQLAlchemy ORM models.
+"""SQLAlchemy ORM models (modelo de datos definitivo, decisión 18).
 
-The schema follows ``docs/08_api/modelos_datos.md``. PostgreSQL is the target
-database; SQLite is used only by the automated tests through an in-memory
-engine. Database-level checks mirror the documented enums so invalid states
-cannot be persisted by a bug in a router or service.
+PostgreSQL is the target database and the single relational source of truth;
+SQLite is used only by the automated tests through an in-memory engine.
+Database-level checks mirror the documented enums so invalid states cannot be
+persisted by a bug in a router or service.
 
-The physical SQL script in ``docs/09_database/sql`` is a reference asset from
-another branch and is not the schema executed by this API. Choosing the official
-model and mapping UUIDs to its ``SERIAL`` keys remains pending decision 18 in
-``docs/08_api/decisiones_pendientes.md``.
+Model decision (see ``docs/09_database/modelo_definitivo.md``): the executable
+model is this UUID ORM, managed exclusively by Alembic. The 45-table physical
+script of the former ``Jonathan_240603`` branch is kept only as archived
+reference (``docs/09_database/sql/legacy``); it is not a source of schema.
+
+Changes of revision ``d41a7e9c3b58`` over the previous ORM, all additive or
+relaxing so that the existing services and routers keep working unchanged:
+
+* ``Sensor.replaces_sensor_id``: explicit historical link to the replaced
+  sensor (approved decision "un sensor sustituido tiene identidad propia y una
+  relación histórica explícita con el sensor anterior").
+* ``Anomaly``: uniqueness moves from ``measurement_id`` alone to
+  ``(measurement_id, detector, model_version)`` so that independent modules or
+  later model versions can store their own result without overwriting the
+  previous one (approved AI decisions). ``analysis.py`` still creates a single
+  result per measurement.
+* ``AlertStatusChange``: a transition must change the status.
+* Composite indexes for the history queries of RF-11, RF-16, RF-25 and RF-30;
+  indexes that were strict prefixes of another index were removed.
+
+PostgreSQL-only protections (immutability triggers and the role whitelist
+check) live in the migration, not here, because SQLite cannot express them.
 """
 
 from __future__ import annotations
@@ -29,6 +47,8 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -134,19 +154,28 @@ class Sensor(TimestampMixin, Base):
             "status IN ('active', 'inactive', 'maintenance')",
             name="ck_sensors_status",
         ),
+        CheckConstraint(
+            "replaces_sensor_id IS NULL OR replaces_sensor_id <> id",
+            name="ck_sensors_not_self_replacement",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
+    # The (device_id, code) unique constraint already serves lookups by device.
     device_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("devices.id"), nullable=False, index=True
+        Uuid(as_uuid=True), ForeignKey("devices.id"), nullable=False
     )
     code: Mapped[str] = mapped_column(String(64), nullable=False)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     measurement_type: Mapped[str] = mapped_column(String(80), nullable=False)
     unit: Mapped[str] = mapped_column(String(24), nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="active", nullable=False)
+    # Historical link to the sensor this one replaced (it keeps its own identity).
+    replaces_sensor_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("sensors.id"), nullable=True, index=True
+    )
 
     device: Mapped[Device] = relationship(back_populates="sensors")
     measurements: Mapped[list["Measurement"]] = relationship(back_populates="sensor")
@@ -166,8 +195,10 @@ class Measurement(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
+    # sensor_id is the leading column of uq_measurement_sensor_source and of
+    # ix_measurements_sensor_observed, so it needs no index of its own.
     sensor_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("sensors.id"), nullable=False, index=True
+        Uuid(as_uuid=True), ForeignKey("sensors.id"), nullable=False
     )
     observed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, index=True
@@ -187,6 +218,8 @@ class Measurement(Base):
 class Event(Base):
     __tablename__ = "events"
     __table_args__ = (
+        Index("ix_events_device_occurred", "device_id", "occurred_at"),
+        Index("ix_events_type_occurred", "event_type", "occurred_at"),
         CheckConstraint(
             "severity IN ('info', 'low', 'medium', 'high', 'critical')",
             name="ck_events_severity",
@@ -196,7 +229,7 @@ class Event(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    event_type: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    event_type: Mapped[str] = mapped_column(String(80), nullable=False)
     occurred_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, index=True
     )
@@ -207,7 +240,7 @@ class Event(Base):
     description: Mapped[str] = mapped_column(String(2000), nullable=False)
     source: Mapped[str | None] = mapped_column(String(128), nullable=True)
     device_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("devices.id"), nullable=True, index=True
+        Uuid(as_uuid=True), ForeignKey("devices.id"), nullable=True
     )
     event_metadata: Mapped[dict | None] = mapped_column("metadata", JSON, nullable=True)
     created_by: Mapped[uuid.UUID | None] = mapped_column(
@@ -218,6 +251,16 @@ class Event(Base):
 class Anomaly(Base):
     __tablename__ = "anomalies"
     __table_args__ = (
+        # One result per (measurement, module/detector, model version): results of
+        # different modules or versions coexist and are never overwritten.
+        Index(
+            "uq_anomaly_measurement_detector_version",
+            "measurement_id",
+            "detector",
+            func.coalesce(text("model_version"), text("''")),
+            unique=True,
+        ),
+        Index("ix_anomalies_sensor_detected", "sensor_id", "detected_at"),
         CheckConstraint(
             "status IN ('new', 'reviewed', 'dismissed')",
             name="ck_anomalies_status",
@@ -228,10 +271,10 @@ class Anomaly(Base):
         Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     sensor_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("sensors.id"), nullable=False, index=True
+        Uuid(as_uuid=True), ForeignKey("sensors.id"), nullable=False
     )
     measurement_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("measurements.id"), nullable=True, unique=True
+        Uuid(as_uuid=True), ForeignKey("measurements.id"), nullable=True
     )
     detected_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False, index=True
@@ -261,9 +304,7 @@ class Alert(Base):
         Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     severity: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
-    status: Mapped[str] = mapped_column(
-        String(24), default="pending", nullable=False, index=True
-    )
+    status: Mapped[str] = mapped_column(String(24), default="pending", nullable=False)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
@@ -291,6 +332,10 @@ class AlertStatusChange(Base):
         CheckConstraint(
             "new_status IN ('pending', 'under_investigation', 'attended')",
             name="ck_alert_status_changes_new",
+        ),
+        CheckConstraint(
+            "previous_status <> new_status",
+            name="ck_alert_status_changes_distinct",
         ),
     )
 

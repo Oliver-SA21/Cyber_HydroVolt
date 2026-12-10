@@ -27,6 +27,13 @@ require_admin = require_roles("admin")
 
 
 def _validate_roles(roles: list[str]) -> None:
+    if not roles:
+        raise APIError(
+            422,
+            "VALIDATION_ERROR",
+            "La solicitud no es válida.",
+            [{"field": "roles", "issue": "El usuario debe tener al menos un rol."}],
+        )
     unknown = sorted(set(roles) - ALLOWED_ROLES)
     if unknown:
         raise APIError(

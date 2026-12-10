@@ -73,4 +73,4 @@ para el resto y el backend responde `403 FORBIDDEN` si se intenta consultar.
   clasificación de IA para una alerta.
 - Reportes sigue simulado por la diferencia entre PDF/Excel y el contrato
   `json`/`csv`.
-- No se ha validado contra PostgreSQL/MongoDB reales en este entorno.
+- Las pruebas de base de datos se ejecutaron contra PostgreSQL 18.6 y MongoDB 7.0.16 temporales; el frontend no se probó contra esas instancias.

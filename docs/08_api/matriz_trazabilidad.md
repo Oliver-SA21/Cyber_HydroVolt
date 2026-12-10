@@ -182,7 +182,7 @@ Transcripción literal de la tabla; los paréntesis descriptivos forman parte de
 |---|---|---|
 | RF-26 | **Decisión aprobada por el líder** | Estados, identificadores y transiciones registrados abajo |
 | RF-27 | **Decisión aprobada por el líder** | Registro de observaciones, campos e inmutabilidad registrados abajo |
-| RF-33 | **Discrepancia abierta (no cumplido)** | PostgreSQL es la fuente principal; MongoDB es complementario y opcional, sin validación real; RF-33 exige SQL y NoSQL; ver la nota final |
+| RF-33 | **Discrepancia abierta (no cumplido)** | PostgreSQL es la fuente principal; MongoDB es complementario y opcional, validado en una instancia temporal pero no desplegado en producción; RF-33 exige SQL y NoSQL; ver la nota final |
 
 RF-26 y RF-27 están aprobadas y **reflejadas en `openapi.yaml`** (`AlertStatus`, `AlertStatusChange`, `AlertObservation`; ALT-03 a ALT-06). La de RF-33 sigue sin resolverse.
 
@@ -247,9 +247,9 @@ No existe todavía una matriz de permisos aprobada (decisión 2): no se define q
 
 *Requisito oficial (sin alteración):* «El sistema deberá almacenar la telemetría, los eventos, los resultados de los modelos y las alertas en bases de datos SQL y NoSQL.»
 
-*Alcance implementado del MVP:* PostgreSQL es la fuente principal y única fuente de verdad relacional. MongoDB es un almacenamiento documental complementario y opcional, con una interfaz que sólo se activa mediante `CHV_MONGODB_URI` y `pymongo`; guarda contexto de anomalías con referencias a identificadores relacionales y no duplica telemetría, eventos, alertas ni resultados. **No se ha validado contra un servidor MongoDB real** en este entorno, por lo que la integración no se declara operativa.
+*Alcance implementado del MVP:* PostgreSQL es la fuente principal y única fuente de verdad relacional. MongoDB es un almacenamiento documental complementario y opcional, con una interfaz que sólo se activa mediante `CHV_MONGODB_URI` y `pymongo`; guarda contexto de anomalías con referencias a identificadores relacionales y no duplica telemetría, eventos, alertas ni resultados. **Validado contra MongoDB 7.0.16 real** en una instancia temporal (validador `$jsonSchema`, `collMod`, índices e idempotencia); no se probaron autenticación, réplica ni TTL.
 
-*Discrepancia abierta:* RF-33 exige almacenamiento SQL y NoSQL. Mientras MongoDB permanezca deshabilitado o sin validación real, el MVP sólo acredita SQL; RF-33 **no se considera cumplido** y no se modifica. La discrepancia requiere justificación o resolución formal en la documentación académica (actividad 6, diseño de bases de datos; actividad 8, API).
+*Discrepancia abierta:* RF-33 exige almacenamiento SQL y NoSQL. La parte NoSQL está implementada y validada en pruebas, pero MongoDB sigue siendo opcional y no se ha desplegado en producción; RF-33 **no se considera cumplido** y no se modifica. La discrepancia requiere justificación o resolución formal en la documentación académica (actividad 6, diseño de bases de datos; actividad 8, API).
 
 *Propuesta de la línea base 1.7.1 (referencia documental, no adoptada literalmente):* la fuente describe un reparto entre PostgreSQL y MongoDB. La implementación conserva el principio de PostgreSQL como registro de referencia y MongoDB como contexto, pero **no** adopta la duplicación de telemetría ni la salida completa de modelos descrita abajo.
 
@@ -307,7 +307,7 @@ No son el mismo ciclo de vida y no deben sustituirse entre sí.
 
 ## Limitaciones de esta matriz
 
-1. La evidencia original se limitó a `docs/08_api/` y a los diagramas. La revisión del 2026-12-01 incorporó la verificación de `backend/` y de las migraciones Alembic; no se auditó frontend ni se ejecutó el esquema físico de 45 tablas.
+1. La evidencia original se limitó a `docs/08_api/` y a los diagramas. La revisión del 2026-12-01 incorporó la verificación de `backend/` y de las migraciones Alembic; la revisión del 2026-12-08 ejecutó el esquema físico de 45 tablas en PostgreSQL 18.6 temporal (crea 45 tablas, pero no es el modelo vigente). No se auditó frontend.
 2. El contrato se validó con `backend/tests/test_contracts.py` (YAML, referencias, rutas, métodos y `operationId`); no se usó un validador externo de OpenAPI ni de AsyncAPI.
 3. No se afirma implementación, prueba ni cumplimiento de umbrales.
 4. La celda de responsables de RNF-22 y RNF-25 quedó resuelta con la fuente oficial de 1.7.3: «Marianna (genera y consolida); cada responsable aporta; Diego revisa».
@@ -332,4 +332,4 @@ Estas correcciones no cambian la línea base de requisitos; alinean implementaci
 | MongoDB | El almacén sólo se marca habilitado con URI **y** controlador `pymongo`; se añadió un documento de muestra que coincide con `build_analysis_document`. | `backend/mongodb.py`; `docs/09_database/mongodb/analisis_contexto.json` |
 | Documentación | Se corrigieron cifras y afirmaciones: 6 de 35 operaciones con `403`, 14 tablas del ORM, 83 `REFERENCES` y detector mediana/MAD en lugar de Scikit-learn. | `docs/08_api/arquitectura_api.md`; `docs/08_api/modelos_datos.md`; `docs/09_database/README.md`; diagramas |
 
-Lo que sigue requiriendo decisión: cierre de sesión y revocación efectiva (RF-02), registro de accesos exitosos y fallidos (RF-13), modelo de datos oficial frente al SQL de 45 tablas (decisión 18), matriz de `admin_tic` (decisión 19), alcance NoSQL de RF-33, métricas/estadísticas (RF-21 y RF-29) y detección de sensor sin transmisión (RF-10).
+Lo que sigue requiriendo decisión: cierre de sesión y revocación efectiva (RF-02), registro de accesos exitosos y fallidos (RF-13), aprobación formal del modelo de datos ya resuelto en `modelo_definitivo.md` (decisión 18), matriz de `admin_tic` (decisión 19), definición de «evidencias» y documentos flexibles de RF-33, métricas/estadísticas (RF-21 y RF-29) y detección de sensor sin transmisión (RF-10).
