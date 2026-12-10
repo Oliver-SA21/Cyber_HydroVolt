@@ -1,31 +1,19 @@
-
 import Login from "./pages/login/Login.jsx";
 import Dashboard from "./pages/dashboard/Dashboard.jsx";
-
 import { SimulacionProvider } from "./context/SimulacionContext.jsx";
-import {
-  AuthProvider,
-  useAuth,
-} from "./context/AuthContext.jsx";
+import { AuthProvider, useAuth } from "./context/AuthContext.jsx";
 
 function ContenidoApp() {
-  const {
-    usuario,
-    iniciarSesion,
-    cerrarSesion,
-  } = useAuth();
-
-  return usuario ? (
-    <Dashboard
-      usuario={usuario}
-      onLogout={cerrarSesion}
-    />
-  ) : (
-    <Login onLogin={iniciarSesion} />
-  );
+  const { usuario, iniciarSesion, cerrarSesion, verificandoSesion } = useAuth();
+  if (verificandoSesion) {
+    return <div role="status" style={{ padding: 32, fontFamily: "Inter, sans-serif" }}>Verificando sesión...</div>;
+  }
+  return usuario
+    ? <Dashboard usuario={usuario} onLogout={cerrarSesion} />
+    : <Login onLogin={iniciarSesion} />;
 }
 
-function App() {
+export default function App() {
   return (
     <AuthProvider>
       <SimulacionProvider>
@@ -34,5 +22,3 @@ function App() {
     </AuthProvider>
   );
 }
-
-export default App;

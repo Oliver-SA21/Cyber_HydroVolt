@@ -5,16 +5,15 @@ import {
   Eye,
   EyeOff,
   LockKeyhole,
-  Mail,
+  UserRound,
   ShieldCheck,
   Zap,
 } from "lucide-react";
 
 import "./css/Login.css";
-import { autenticar } from "../../auth/demoUsers.js";
 
 function Login({ onLogin }) {
-  const [email, setEmail] = useState("");
+  const [identificador, setIdentificador] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
@@ -28,25 +27,30 @@ function Login({ onLogin }) {
     setMessage("");
     setError("");
 
-    if (!email.trim() || !password) {
-      setError("Ingresa tu correo y contraseña.");
+    if (!identificador.trim() || !password) {
+      setError("Ingresa tu usuario o correo y contraseña.");
       return;
     }
 
     setCargando(true);
 
     try {
-      const usuario = await autenticar(email.trim(), password);
-
-      if (usuario) {
-        if (typeof onLogin === "function") {
-          onLogin(usuario);
-        } else {
-          setError("No se ha configurado el acceso al Dashboard.");
-        }
-      } else {
+      const respuesta = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ identificador: identificador.trim(), password }),
+      });
+      const datos = await respuesta.json().catch(() => ({}));
+      if (!respuesta.ok) {
         setPassword("");
-        setError("Correo o contraseña incorrectos.");
+        setError(datos.error || "No se pudo iniciar sesión.");
+        return;
+      }
+      if (typeof onLogin === "function") {
+        onLogin(datos.usuario);
+      } else {
+        setError("No se ha configurado el acceso al Dashboard.");
       }
     } catch (err) {
       console.error("Error de autenticación:", err);
@@ -145,19 +149,19 @@ function Login({ onLogin }) {
 
             <form noValidate onSubmit={handleSubmit}>
               {/* CORREO */}
-              <label htmlFor="login-email">Correo Electronico</label>
+              <label htmlFor="login-email">Usuario o correo electrónico</label>
 
               <div className="login-input-wrapper">
-                <Mail size={21} aria-hidden="true" />
+                <UserRound size={21} aria-hidden="true" />
 
                 <input
                   id="login-email"
-                  type="email"
+                  type="text"
                   autoComplete="username"
-                  placeholder="analista@correo.com"
-                  value={email}
+                  placeholder="admin o admin@cyberhydrovolt.example"
+                  value={identificador}
                   onChange={(event) => {
-                    setEmail(event.target.value);
+                    setIdentificador(event.target.value);
                     setError("");
                   }}
                   disabled={cargando}
