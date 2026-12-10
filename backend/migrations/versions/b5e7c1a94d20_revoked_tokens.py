@@ -9,8 +9,11 @@ queries it on every authenticated request and on every WebSocket command.
 Without this revision a database created only with Alembic lacks the table and
 all authenticated traffic fails with "relation does not exist".
 
-This revision only creates the table declared by the ORM. It does not add a
-logout endpoint: the revocation flow is still a pending decision (RF-02).
+This revision only creates the table declared by the ORM. The HTTP logout
+endpoint (AUTH-03) and the REST/WebSocket revocation checks are implemented
+separately in the authentication router and security module. The endpoint
+revokes only the credential that authenticated the request, preserving
+independent sessions belonging to the same user.
 """
 
 from __future__ import annotations

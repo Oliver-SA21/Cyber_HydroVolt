@@ -172,3 +172,108 @@ def test_admin_tic_can_read_events_but_not_create_them(client, auth_headers):
     )
     assert forbidden.status_code == 403
     assert forbidden.json()["error"]["code"] == "FORBIDDEN"
+
+
+def test_logout_with_cookie_revokes_cookie_session(client, settings):
+    login = client.post(
+        "/api/v1/auth/token",
+        json={"username": ADMIN_USERNAME, "password": ADMIN_PASSWORD},
+    )
+    assert login.status_code == 200
+    token = login.json()["data"]["access_token"]
+    assert client.cookies.get(settings.cookie_name) == token
+
+    response = client.post("/api/v1/auth/logout")
+
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["revoked"] is True
+    assert client.cookies.get(settings.cookie_name) is None
+    assert client.get("/api/v1/auth/me").status_code == 401
+
+
+def test_logout_with_bearer_preserves_an_independent_cookie_session(
+    client, settings
+):
+    first_login = client.post(
+        "/api/v1/auth/token",
+        json={"username": ADMIN_USERNAME, "password": ADMIN_PASSWORD},
+    )
+    assert first_login.status_code == 200
+    first_token = first_login.json()["data"]["access_token"]
+
+    second_login = client.post(
+        "/api/v1/auth/token",
+        json={"username": ADMIN_USERNAME, "password": ADMIN_PASSWORD},
+    )
+    assert second_login.status_code == 200
+    second_token = second_login.json()["data"]["access_token"]
+    assert first_token != second_token
+    assert client.cookies.get(settings.cookie_name) == second_token
+
+    response = client.post(
+        "/api/v1/auth/logout",
+        headers={"Authorization": f"Bearer {first_token}"},
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["revoked"] is True
+
+    # The cookie belongs to another session and must remain valid.
+    assert client.cookies.get(settings.cookie_name) == second_token
+    assert client.get("/api/v1/auth/me").status_code == 200
+    assert client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {second_token}"},
+    ).status_code == 200
+
+    # Only the Bearer session used for logout is revoked.
+    assert client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {first_token}"},
+    ).status_code == 401
+
+
+def test_logout_with_bearer_and_same_cookie_revokes_one_session(
+    client, settings
+):
+    login = client.post(
+        "/api/v1/auth/token",
+        json={"username": ADMIN_USERNAME, "password": ADMIN_PASSWORD},
+    )
+    assert login.status_code == 200
+    token = login.json()["data"]["access_token"]
+    assert client.cookies.get(settings.cookie_name) == token
+
+    response = client.post(
+        "/api/v1/auth/logout",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["revoked"] is True
+    assert client.cookies.get(settings.cookie_name) is None
+
+    # The same credential cannot authenticate again or log out successfully twice.
+    headers = {"Authorization": f"Bearer {token}"}
+    assert client.get("/api/v1/auth/me", headers=headers).status_code == 401
+    assert client.post("/api/v1/auth/logout", headers=headers).status_code == 401
+
+
+def test_invalid_bearer_does_not_fall_back_to_valid_cookie(client, settings):
+    login = client.post(
+        "/api/v1/auth/token",
+        json={"username": ADMIN_USERNAME, "password": ADMIN_PASSWORD},
+    )
+    assert login.status_code == 200
+    token = login.json()["data"]["access_token"]
+    assert client.cookies.get(settings.cookie_name) == token
+
+    response = client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": "Bearer invalid-token"},
+    )
+
+    assert response.status_code == 401
+    # The failed Bearer attempt must not destroy or replace the valid cookie.
+    assert client.cookies.get(settings.cookie_name) == token
+    assert client.get("/api/v1/auth/me").status_code == 200

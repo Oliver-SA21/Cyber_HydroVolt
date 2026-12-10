@@ -184,13 +184,16 @@ directorio; (3) el simulador interno no usa el spool; (4) un cliente que reinten
 ```
 
 Las pruebas usan SQLite en memoria, un administrador y un emisor técnico sembrados, y el catálogo ficticio.
-Cubren autenticación, usuarios, roles aprobados, catálogo, telemetría idempotente incluso con
-duplicados dentro del mismo lote, validación individual por registro, spool local
-(caída de PostgreSQL simulada con mocks, recuperación, reinicio, líneas dañadas, límites y
-permisos), emisores técnicos, eventos, detector y alertas,
-observaciones, historial de estados, reportes JSON/CSV, recuperación de reportes, simulación,
-reconciliación tras reinicio, reintentos del outbox con `event_id` estable, MongoDB
-deshabilitado y consistencia entre los contratos y las rutas implementadas.
+Cubren autenticación (incluido logout AUTH-03 y revocación de sesiones), usuarios, roles
+aprobados, catálogo, telemetría idempotente incluso con duplicados dentro del mismo lote,
+validación individual por registro, spool local (caída de PostgreSQL simulada con mocks,
+recuperación, reinicio, líneas dañadas, límites y permisos), emisores técnicos, eventos,
+detector y alertas, observaciones, historial de estados, reportes JSON/CSV, recuperación
+de reportes, simulación, reconciliación tras reinicio, reintentos del outbox con
+`event_id` estable, MongoDB deshabilitado y consistencia entre los contratos y las
+rutas implementadas. Las pruebas funcionales habituales usan SQLite en memoria; las
+pruebas de integración con servidores PostgreSQL y MongoDB requieren configuración
+explícita y entornos de prueba desechables.
 
 ## Alcance implementado y pendientes
 
@@ -210,11 +213,20 @@ deshabilitado y consistencia entre los contratos y las rutas implementadas.
 - Outbox transaccional con reintentos y retroceso exponencial; `event_id` estable y
   recuperación de pendientes tras reinicio. No hay broker externo; un despliegue
   multiproceso requeriría coordinación adicional.
-- MongoDB complementario y opcional, sin validación contra servidor real.
-- Sin refresh token ni revocación anticipada de JWT.
+- MongoDB es complementario y opcional. Se ejecutaron pruebas de integración contra un
+  servidor MongoDB 7.0.16 temporal, incluyendo validador, `collMod`, documentos compatibles
+  e incompatibles e índices. Esto no valida la instancia MongoDB propia del proyecto ni
+  una configuración de producción.
+- No hay mecanismo de refresh token. Los access JWT sí admiten revocación anticipada mediante
+  `revoked_tokens`; la autenticación REST y los comandos WebSocket comprueban esa tabla.
+  `POST /api/v1/auth/logout` (AUTH-03) revoca únicamente la sesión que autenticó la petición,
+  sin invalidar sesiones independientes del mismo usuario.
 - Sin límite de tasa, bloqueo por intentos fallidos ni auditoría completa de accesos.
 - Decisiones H1 (transporte de credenciales WS), H5, H6, H9 y H12 siguen sin aprobarse.
-- RF-33 no se declara cumplido: PostgreSQL es la fuente principal y MongoDB no se ha
-  validado como parte NoSQL.
-- La validación PostgreSQL real, la matriz de permisos, la validación MongoDB y los umbrales
-  físicos requieren un entorno y una revisión que este repositorio no proporciona.
+- RF-33 no se declara cumplido. Aunque MongoDB cuenta con validación técnica en un servidor
+  temporal, siguen pendientes la definición funcional de `evidencias` y de `documentos
+  de estructura flexible`, así como la confirmación de su alcance dentro del requisito.
+- Las migraciones y pruebas de integración PostgreSQL se ejecutaron contra PostgreSQL 18.6
+  temporal; esto no significa que se haya validado ni modificado la base de datos propia del
+  proyecto. También siguen pendientes la matriz de permisos, los umbrales físicos y la
+  validación de las instancias de base de datos que se usarán en el entorno del proyecto.
