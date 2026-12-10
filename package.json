@@ -7,7 +7,7 @@
     "backend"
   ],
   "scripts": {
-    "dev": "npm run dev --workspace=frontend",
+    "dev": "concurrently -k -n FRONTEND,BACKEND \"npm run dev:frontend\" \"npm run dev:backend\"",
     "dev:frontend": "npm run dev --workspace=frontend",
     "dev:backend": "npm run dev --workspace=backend",
     "start:backend": "npm run start --workspace=backend",
@@ -18,5 +18,8 @@
   },
   "dependencies": {
     "xlsx-js-style": "^1.2.0"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
   }
 }
