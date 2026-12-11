@@ -15,6 +15,8 @@ import {
   StatusBar,
 } from "./Monitoreo.jsx";
 import { exportarExcel } from "../../utils/exportarExcel.js";
+import { useSensorHistory, formatValue } from "./useMonitoreoApi.js";
+import MonitoreoData from "./MonitoreoData.jsx";
 
 const values = [60, 61, 62, 63, 62, 61, 64, 65, 64, 66, 69, 73, 78, 76, 72];
 
@@ -23,9 +25,18 @@ export default function SensorTemperatura({
   onThresholds,
   threshold,
   onNavigate,
+  telemetry,
+  canEdit = false,
 }) {
   const [period, setPeriod] = useState("1 h");
   const [showAlert, setShowAlert] = useState(false);
+  const hours = period === "7 días" ? 168 : period === "24 h" ? 24 : period === "6 h" ? 6 : 1;
+  const { items: history } = useSensorHistory('S-TEMP-T1', hours);
+  const current = telemetry?.byCode('S-TEMP-T1');
+  const temps = history.map(r => Number(r.measured_value));
+  const average = temps.length ? (temps.reduce((a,b)=>a+b,0)/temps.length).toFixed(1) : '—';
+  const max = temps.length ? String(Math.max(...temps)) : '—';
+  const min = temps.length ? String(Math.min(...temps)) : '—';
 
   // Escape cierra el modal
   useEffect(() => {
@@ -40,18 +51,20 @@ export default function SensorTemperatura({
   const handleExportExcel = () => {
     const umbralMax = threshold?.enabled ? Number(threshold.max) : 75;
 
-    const filas = values.map((v, i) => ({
-      Hora: `10:${String(i * 4).padStart(2, "0")}`,
-      "Temperatura (°C)": v,
-      Estado: v >= umbralMax ? "Alta (Fuera de umbral)" : "Normal",
+    if (!history.length) return;
+    const filas = history.map(r => ({
+      Fecha: new Date(r.captured_at).toLocaleString('es-MX'),
+      "Temperatura (°C)": Number(r.measured_value),
+      Origen: r.data_origin,
+      Estado: threshold?.enabled && Number(r.measured_value) >= umbralMax ? 'Fuera de umbral de demostración' : 'Registrado',
     }));
 
     exportarExcel({
       datos: filas,
-      nombreArchivo: "cyber-hydrovolt-temperatura-simulada",
+      nombreArchivo: "cyber-hydrovolt-temperatura-historial",
       nombreHoja: "Sensor Temperatura",
       modulo: "monitoreo",
-      esCritico: (fila) => fila["Temperatura (°C)"] >= umbralMax,
+      esCritico: (fila) => Boolean(threshold?.enabled) && fila["Temperatura (°C)"] >= umbralMax,
     });
   };
 
@@ -61,20 +74,20 @@ export default function SensorTemperatura({
         title="Sensor de temperatura"
         onBack={onBack}
         SubIcon={Thermometer}
-        subtitle="Turbina 1 · Sensor S5"
-        right={<Status tone="alta">Alta</Status>}
+        subtitle="Turbina 1 · S-TEMP-T1 (MySQL)"
+        right={<Status tone={current?.measured_value == null ? "variable" : "normal"}>{current?.measured_value == null ? "Sin datos" : "Registrado"}</Status>}
       />
       <Tiles
         items={[
           {
             label: "Valor actual",
-            value: "78 °C",
+            value: `${formatValue(current)} °C`,
             color: "#c83239",
             Icon: Thermometer,
           },
-          { label: "Promedio (1 h)", value: "66.4 °C", Icon: TrendingUp },
-          { label: "Máximo", value: "78 °C", Icon: ArrowUp },
-          { label: "Mínimo", value: "60 °C", Icon: ArrowDown },
+          { label: "Promedio (1 h)", value: `${average} °C`, Icon: TrendingUp },
+          { label: "Máximo", value: `${max} °C`, Icon: ArrowUp },
+          { label: "Mínimo", value: `${min} °C`, Icon: ArrowDown },
         ]}
       />
       <Panel
@@ -97,21 +110,11 @@ export default function SensorTemperatura({
         }
       >
         <div key={period}>
-          <Graph
-            data={values}
-            min={50}
-            max={90}
-            unit="°C"
-            nombre="Temperatura"
-            threshold={threshold?.enabled ? Number(threshold.max) : null}
-            anomalyIndex={12}
-            label={`Serie de temperatura de demostración, selección ${period}`}
-          />
+          <MonitoreoData sensorCode="S-TEMP-T1" unit="°C" nombre="Temperatura" hours={hours} />
         </div>
         {period !== "1 h" && (
           <p className="mon-muted" style={{ fontSize: 14, margin: "8px 0 0" }}>
-            Vista de demostración: aún no contamos con series históricas
-            diferentes para {period}.
+            El historial se limita a 300 registros por consulta.
           </p>
         )}
       </Panel>
@@ -119,23 +122,23 @@ export default function SensorTemperatura({
         <div className="mon-info-grid">
           <div className="mon-info">
             <span>Umbral actual</span>
-            <p>{threshold?.enabled ? `${threshold.max} °C` : "Desactivado"}</p>
+            <p>{threshold?.enabled ? `${threshold.max} °C (demo)` : "Sin umbral validado"}</p>
           </div>
           <div className="mon-info">
             <span>Eventos fuera de umbral hoy</span>
-            <p>3</p>
+            <p>—</p>
           </div>
           <div className="mon-info">
             <span>Última anomalía</span>
-            <p>14:06 · Alerta ALT-042</p>
+            <p>Sin eventos vinculados en MySQL</p>
           </div>
         </div>
         <div className="mon-action-row">
-          <button type="button" onClick={onThresholds}>
-            Editar umbral
-          </button>
+          {canEdit && <button type="button" onClick={onThresholds}>
+            Editar umbral (demostración)
+          </button>}
           <button type="button" onClick={() => setShowAlert(true)}>
-            Ver alerta ALT-042
+            Ver ejemplo de alerta (demo)
           </button>
           <button type="button" onClick={handleExportExcel}>
             Exportar datos (Excel)
@@ -190,7 +193,7 @@ export default function SensorTemperatura({
           </div>
         )}
       </Panel>
-      <StatusBar sensores="5/6" />
+      <StatusBar sensores={telemetry ? `${telemetry.rows.filter(r => r.measured_value != null).length}/${telemetry.rows.length}` : "—"} updatedAt={telemetry?.checkedAt} label="Lecturas registradas en MySQL" />
     </section>
   );
 }

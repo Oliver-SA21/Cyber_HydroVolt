@@ -17,6 +17,9 @@ import SensorTemperatura from "./SensorTemperatura.jsx";
 import ConfigurarUmbrales from "./ConfigurarUmbrales.jsx";
 import ContadorAnimado from "../../components/ContadorAnimado.jsx";
 import GraficaHover from "../../components/GraficaHover.jsx";
+import { useMonitoreoApi, formatValue, sourceLabel } from "./useMonitoreoApi.js";
+import MonitoreoData from "./MonitoreoData.jsx";
+import { useAuth } from "../../context/AuthContext.jsx";
 
 const INITIAL = [
   {
@@ -161,6 +164,7 @@ export function Graph({
   unit = "",
   nombre = "Valor",
   nombreCompare = "Comparación",
+  times,
 }) {
   const [boxRef, w] = useAncho();
   const gid = "mon-fill-" + useId().replace(/:/g, "");
@@ -174,8 +178,9 @@ export function Graph({
   const pts = (values) =>
     values.map((v, i) => `${x(i, values.length)},${y(v)}`).join(" ");
   const hora = (i, n) => {
+    if (times?.[i]) return new Date(times[i]).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
     const m = Math.round((i / (n - 1)) * 60);
-    return m >= 60 ? "11:00" : `10:${String(m).padStart(2, "0")}`;
+    return m >= 60 ? '11:00' : `10:${String(m).padStart(2, '0')}`;
   };
   const fmt = (v) => (unit ? `${v} ${unit}` : String(v));
   const puntos = data.map((v, i) => ({
@@ -315,15 +320,12 @@ export function Graph({
               </text>
             </>
           )}
-          {[
-            ["10:00", 0],
-            ["10:15", 0.25],
-            ["10:30", 0.5],
-            ["10:45", 0.75],
-            ["11:00", 1],
-          ].map(([t, f]) => (
+          {([0, .25, .5, .75, 1]).map((f) => {
+            const index = Math.round(f * (data.length - 1));
+            const t = hora(index, data.length);
+            return (
             <text
-              key={t}
+              key={f}
               x={x0 + f * (x1 - x0)}
               y={bottom + 24}
               textAnchor="middle"
@@ -332,7 +334,7 @@ export function Graph({
             >
               {t}
             </text>
-          ))}
+          ); })}
         </svg>
       </GraficaHover>
     </div>
@@ -417,19 +419,19 @@ export function PageHeader({
   );
 }
 
-export function StatusBar({ sensores = "6/6" }) {
+export function StatusBar({ sensores = "—", updatedAt, label = "Datos de MySQL" }) {
   return (
     <div className="mon-statusbar">
       <div>
         <i className="gh-live" style={{ margin: 0 }} />
-        <strong>Telemetría en tiempo real</strong>
+        <strong>{label}</strong>
         <span className="mon-pipe" />
         <span>Sensores en línea: {sensores}</span>
         <span className="mon-pipe" />
-        <span>Última actualización: hace 2 s</span>
+        <span>Última consulta: {updatedAt ? updatedAt.toLocaleTimeString("es-MX") : "pendiente"}</span>
       </div>
       <span className="mon-stable">
-        <Activity size={17} /> Sistema estable
+        <Activity size={17} /> Estado pendiente de telemetría
       </span>
     </div>
   );
@@ -439,7 +441,13 @@ export function StatusBar({ sensores = "6/6" }) {
 
 export default function Monitoreo({ onNavigate }) {
   const [view, setView] = useState("resumen");
+  const telemetry = useMonitoreoApi();
+  const { puede } = useAuth();
+  const sensor = (code) => telemetry.byCode(code);
+  const countRead = telemetry.rows.filter(r => r.measured_value !== null).length;
+  const read = (code) => formatValue(sensor(code));
   const [tab, setTab] = useState("Turbina 1");
+  const currentCode = tab === "Turbina 2" ? "S-TEMP-T2" : "S-TEMP-T1";
   const [thresholds, setThresholds] = useState(INITIAL);
   const [notice, setNotice] = useState("");
   const threshold = (id) => thresholds.find((v) => v.id === id);
@@ -448,6 +456,7 @@ export default function Monitoreo({ onNavigate }) {
     setView("sensor");
   };
   const openThresholds = () => {
+    if (!puede("CONFIGURAR_UMBRALES")) return;
     setNotice("");
     setView("umbrales");
   };
@@ -456,21 +465,21 @@ export default function Monitoreo({ onNavigate }) {
     setView("resumen");
   };
   const currentTurbine = tab === "Turbina 2" ? 2 : 1;
-  const temp = currentTurbine === 1 ? temp1 : temp2;
-  const display = currentTurbine === 1 ? 78 : 61;
-  const pressure = currentTurbine === 1 ? "24.1" : "24.0";
+
+  const display = read(currentCode);
+  const pressure = read(tab === "Embalse" ? "S-PRESS-EMB" : currentTurbine === 2 ? "S-PRESS-T2" : "S-PRESS-T1");
   const metrics = [
     {
       label: "Nivel (m)",
       Icon: Droplets,
-      value: "412.3",
+      value: read("S-LEVEL-01"),
       tone: "normal",
       data: reservoir,
     },
     {
       label: "Caudal (m³/s)",
       Icon: Waves,
-      value: "85",
+      value: read("S-FLOW-01"),
       tone: "normal",
       data: [82, 80, 83, 85, 83, 84, 85, 83],
     },
@@ -484,7 +493,7 @@ export default function Monitoreo({ onNavigate }) {
     {
       label: "RPM",
       Icon: RotateCw,
-      value: "600",
+      value: read(currentTurbine === 2 ? "S-RPM-T2" : "S-RPM-T1"),
       tone: "normal",
       data: [600, 600, 600, 600, 600, 600],
     },
@@ -492,14 +501,14 @@ export default function Monitoreo({ onNavigate }) {
       label: "Temperatura (°C)",
       Icon: Thermometer,
       value: String(display),
-      tone: currentTurbine === 1 ? "alta" : "normal",
-      data: temp,
+      tone: "normal",
+      data: currentTurbine === 2 ? temp2 : temp1,
       clickable: true,
     },
     {
       label: "Potencia (MW)",
       Icon: Zap,
-      value: currentTurbine === 1 ? "74" : "73",
+      value: read(currentTurbine === 1 ? "S-POWER-G1" : "S-POWER-G2"),
       tone: "normal",
       data: currentTurbine === 1 ? generator1 : generator2,
     },
@@ -520,15 +529,9 @@ export default function Monitoreo({ onNavigate }) {
           <strong>
             <ContadorAnimado valor={m.value} />
           </strong>
-          <MiniLine data={m.data} color={TONE_COLOR[m.tone]} />
+          <span className="mon-muted">Consultar historial para ver tendencia</span>
         </div>
-        <Status tone={m.tone}>
-          {m.tone === "alta"
-            ? "Alta"
-            : m.tone === "variable"
-              ? "Variable"
-              : "Normal"}
-        </Status>
+        <Status tone={m.value === "—" ? "variable" : "normal"}>{m.value === "—" ? "Sin datos" : "Registrado"}</Status>
       </>
     );
     const cls = `mon-metric anim-metrica${m.tone === "alta" ? " is-alta" : ""}`;
@@ -554,13 +557,15 @@ export default function Monitoreo({ onNavigate }) {
     <section className="mon-root anim-scope">
       <div className="anim-vista" key={view}>
         {view === "sensores" ? (
-          <EstadoSensores onBack={returnToMonitor} onSensor={openSensor} />
+          <EstadoSensores onBack={returnToMonitor} onSensor={openSensor} telemetry={telemetry} />
         ) : view === "sensor" ? (
           <SensorTemperatura
             onBack={returnToMonitor}
             onThresholds={openThresholds}
             threshold={threshold("temperatura")}
             onNavigate={onNavigate}
+            telemetry={telemetry}
+            canEdit={puede("CONFIGURAR_UMBRALES")}
           />
         ) : view === "umbrales" ? (
           <ConfigurarUmbrales
@@ -569,7 +574,7 @@ export default function Monitoreo({ onNavigate }) {
             defaults={INITIAL}
             onSave={(values) => {
               setThresholds(values);
-              setNotice("Cambios guardados en esta demostración.");
+              setNotice("Umbrales editados solo en la interfaz de demostración; aún no están guardados en MySQL.");
               setView("sensor");
             }}
           />
@@ -579,8 +584,7 @@ export default function Monitoreo({ onNavigate }) {
               title="Monitoreo hidroeléctrico"
               right={
                 <span className="mon-chip">
-                  <Radio size={18} /> Telemetría en tiempo real · Datos
-                  simulados
+                  <Radio size={18} /> {sourceLabel(telemetry.rows)}
                 </span>
               }
             />
@@ -604,9 +608,10 @@ export default function Monitoreo({ onNavigate }) {
               </div>
               <span className="mon-live">
                 <i className="gh-live" />
-                En vivo (simulado)
+                Consultando MySQL cada 5 s
               </span>
             </div>
+            {telemetry.error && <p className="mon-message error" role="alert">{telemetry.error}</p>}
             <div className="mon-toolbar">
               <button
                 type="button"
@@ -616,14 +621,14 @@ export default function Monitoreo({ onNavigate }) {
                 <Radio size={17} /> Estado de sensores{" "}
                 <ChevronRight size={16} />
               </button>
-              <button
+              {puede("CONFIGURAR_UMBRALES") && <button
                 type="button"
                 className="mon-secondary"
                 onClick={openThresholds}
               >
                 <SlidersHorizontal size={17} /> Configurar umbrales{" "}
                 <ChevronRight size={16} />
-              </button>
+              </button>}
             </div>
             <div key={tab}>
               {tab === "Generadores" ? (
@@ -634,14 +639,14 @@ export default function Monitoreo({ onNavigate }) {
                         title={`Generador ${n}`}
                         Icon={Zap}
                         key={n}
-                        extra={<Status>Normal</Status>}
+                        extra={<Status tone={read(n === 1 ? "S-POWER-G1" : "S-POWER-G2") === "—" ? "variable" : "normal"}>{read(n === 1 ? "S-POWER-G1" : "S-POWER-G2") === "—" ? "Sin datos" : "Registrado"}</Status>}
                       >
                         <div className="mon-generator-metrics">
                           <div>
                             <span>Potencia</span>
                             <strong>
                               <ContadorAnimado
-                                valor={String(n === 1 ? 74 : 73)}
+                                valor={read(n === 1 ? "S-POWER-G1" : "S-POWER-G2")}
                               />{" "}
                               MW
                             </strong>
@@ -650,13 +655,13 @@ export default function Monitoreo({ onNavigate }) {
                             <span>Temperatura</span>
                             <strong>
                               <ContadorAnimado
-                                valor={String(n === 1 ? 61 : 63)}
+                                valor={read(n === 1 ? "S-TEMP-G1" : "S-TEMP-G2")}
                               />{" "}
                               °C
                             </strong>
                           </div>
                         </div>
-                        <MiniLine data={n === 1 ? generator1 : generator2} />
+                        <p className="mon-muted">Gráfica disponible al registrar lecturas.</p>
                       </Panel>
                     ))}
                   </div>
@@ -676,16 +681,7 @@ export default function Monitoreo({ onNavigate }) {
                       </span>
                     }
                   >
-                    <Graph
-                      data={generator1}
-                      compare={generator2}
-                      min={50}
-                      max={90}
-                      unit="MW"
-                      nombre="Generador 1"
-                      nombreCompare="Generador 2"
-                      label="Potencia simulada comparativa de los generadores"
-                    />
+                    <MonitoreoData sensorCode="S-POWER-G1" compareCode="S-POWER-G2" unit="MW" nombre="Potencia" />
                   </Panel>
                 </>
               ) : tab === "Embalse" ? (
@@ -702,20 +698,12 @@ export default function Monitoreo({ onNavigate }) {
                     Icon={Droplets}
                     extra={<Status>Dentro de rango</Status>}
                   >
-                    <Graph
-                      data={reservoir}
-                      min={408}
-                      max={419}
-                      unit="m"
-                      nombre="Nivel"
-                      threshold={threshold("nivel")?.max}
-                      label="Nivel simulado del embalse"
-                    />
+                    <MonitoreoData sensorCode="S-LEVEL-01" unit="m" nombre="Nivel" />
                     <p
                       className="mon-muted"
                       style={{ textAlign: "right", margin: "8px 0 0" }}
                     >
-                      Nivel máximo operativo: 416 m
+                      Rangos operativos pendientes de validación
                     </p>
                   </Panel>
                 </>
@@ -728,25 +716,12 @@ export default function Monitoreo({ onNavigate }) {
                     title={`Tendencia: Temperatura Turbina ${currentTurbine} (°C)`}
                     Icon={Thermometer}
                   >
-                    <Graph
-                      data={temp}
-                      min={50}
-                      max={90}
-                      unit="°C"
-                      nombre="Temperatura"
-                      threshold={
-                        threshold("temperatura")?.enabled
-                          ? threshold("temperatura").max
-                          : null
-                      }
-                      anomalyIndex={currentTurbine === 1 ? 12 : undefined}
-                      label={`Temperatura simulada Turbina ${currentTurbine}`}
-                    />
+                    <MonitoreoData sensorCode={currentCode} unit="°C" nombre="Temperatura" />
                   </Panel>
                 </>
               )}
             </div>
-            <StatusBar />
+            <StatusBar sensores={`${countRead}/${telemetry.rows.length}`} updatedAt={telemetry.checkedAt} label={sourceLabel(telemetry.rows)} />
           </>
         )}
         {notice && view === "sensor" && (

@@ -104,8 +104,7 @@ export default function ConfigurarUmbrales({
           </table>
         </div>
         <p className="mon-muted" style={{ marginTop: 26 }}>
-          Los cambios se aplican a Turbina 1 y Turbina 2 durante la sesión de
-          demostración.
+          Los umbrales de esta pantalla son exclusivamente de demostración. Aún no se guardan en MySQL ni generan alertas operativas.
         </p>
         {error && (
           <p className="mon-message error" role="alert">
