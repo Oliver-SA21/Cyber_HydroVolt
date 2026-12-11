@@ -7,7 +7,7 @@ export const COOKIE_SETTINGS = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
   sameSite: "strict",
-  path: "/api/auth",
+  path: "/api",
 };
 
 export function enviarCookie(res, userId) {
@@ -16,11 +16,13 @@ export function enviarCookie(res, userId) {
     process.env.JWT_SECRET,
     { expiresIn: "8h", issuer: "cyber-hydrovolt", audience: "chv-web" },
   );
+  res.clearCookie(COOKIE_NAME, { ...COOKIE_SETTINGS, path: "/api/auth" });
   res.cookie(COOKIE_NAME, token, { ...COOKIE_SETTINGS, maxAge: HOURS_8 });
 }
 
 export function borrarCookie(res) {
   res.clearCookie(COOKIE_NAME, COOKIE_SETTINGS);
+  res.clearCookie(COOKIE_NAME, { ...COOKIE_SETTINGS, path: "/api/auth" });
 }
 
 export async function autenticarSesion(req, res, next) {

@@ -8,45 +8,6 @@ import {
 } from "lucide-react";
 import { Panel, Tiles, Status, PageHeader, StatusBar } from "./Monitoreo.jsx";
 
-const sensors = [
-  { id: "S1 · Nivel", location: "Embalse", read: "Hace 2 s", status: "Normal" },
-  {
-    id: "S2 · Caudal",
-    location: "Conducción",
-    read: "Hace 2 s",
-    status: "Normal",
-  },
-  {
-    id: "S3 · Presión",
-    location: "Conducción",
-    read: "Hace 3 s",
-    status: "Normal",
-  },
-  {
-    id: "S4 · RPM",
-    location: "Turbina 1",
-    read: "Hace 38 s",
-    status: "Intermitente",
-  },
-  {
-    id: "S5 · Temperatura",
-    location: "Turbina 1",
-    read: "Hace 2 s",
-    status: "Normal",
-  },
-  {
-    id: "S6 · Potencia",
-    location: "Generador 1",
-    read: "Hace 2 s",
-    status: "Normal",
-  },
-];
-const messages = [
-  ["14:06:02", "hydro/turbina1/temperatura", "78.0"],
-  ["14:06:01", "hydro/turbina1/rpm", "600"],
-  ["14:06:00", "hydro/conduccion/presion", "24.1"],
-  ["14:05:59", "hydro/embalse/nivel", "412.3"],
-];
 function SignalBars({ intermittent }) {
   return (
     <div
@@ -63,26 +24,50 @@ function SignalBars({ intermittent }) {
     </div>
   );
 }
-export default function EstadoSensores({ onBack, onSensor }) {
+export default function EstadoSensores({ onBack, onSensor, telemetry }) {
+  const rows = telemetry?.rows || [];
+  const datos = rows.map((r) => ({
+    id: r.sensor_name,
+    location: r.asset_name,
+    read: r.captured_at
+      ? new Date(r.captured_at).toLocaleString("es-MX")
+      : "Sin lecturas",
+    status: r.measured_value == null ? "Sin datos" : "Registrado",
+    code: r.sensor_code,
+  }));
+  const online = rows.filter((r) => r.measured_value != null).length;
   return (
     <section>
       <PageHeader
         title="Estado de sensores"
         onBack={onBack}
         SubIcon={Radio}
-        subtitle="Red de sensores simulada"
+        subtitle="Inventario de sensores registrado en MySQL"
       />
       <Tiles
         items={[
-          { label: "En línea", value: "5/6", color: "#167c40", Icon: Wifi },
+          {
+            label: "En línea",
+            value: `${online}/${rows.length}`,
+            color: "#167c40",
+            Icon: Wifi,
+          },
           {
             label: "Intermitentes",
-            value: "1",
+            value: 0,
             color: "#a56600",
             Icon: Activity,
           },
-          { label: "Sin señal", value: "0", Icon: WifiOff },
-          { label: "Latencia MQTT", value: "120 ms", Icon: Timer },
+          {
+            label: "Sin señal",
+            value: 0,
+            Icon: WifiOff,
+          },
+          {
+            label: "Latencia MQTT",
+            value: "0 ms",
+            Icon: Timer,
+          },
         ]}
       />
       <Panel
@@ -106,8 +91,8 @@ export default function EstadoSensores({ onBack, onSensor }) {
               </tr>
             </thead>
             <tbody>
-              {sensors.map((s) => {
-                const abre = s.id.includes("Temperatura");
+              {datos.map((s) => {
+                const abre = s.code === "S-TEMP-T1";
                 return (
                   <tr
                     key={s.id}
@@ -143,11 +128,11 @@ export default function EstadoSensores({ onBack, onSensor }) {
                     <td>{s.location}</td>
                     <td>{s.read}</td>
                     <td>
-                      <SignalBars intermittent={s.status === "Intermitente"} />
+                      <SignalBars intermittent={s.status !== "Registrado"} />
                     </td>
                     <td>
                       <Status
-                        tone={s.status === "Normal" ? "normal" : "variable"}
+                        tone={s.status === "Registrado" ? "normal" : "variable"}
                       >
                         {s.status}
                       </Status>
@@ -160,17 +145,16 @@ export default function EstadoSensores({ onBack, onSensor }) {
         </div>
       </Panel>
       <Panel title="Mensajes MQTT recientes" Icon={MessageSquare}>
-        <div className="anim-stagger">
-          {messages.map(([time, topic, value], i) => (
-            <div className="mon-messages" key={time} style={{ "--i": i }}>
-              <span className="mon-muted">{time}</span>
-              <span>{topic}</span>
-              <span>{value}</span>
-            </div>
-          ))}
-        </div>
+        <p className="mon-muted">
+          Sin conexión MQTT configurada. No se muestran mensajes de demostración
+          como reales.
+        </p>
       </Panel>
-      <StatusBar sensores="5/6" />
+      <StatusBar
+        sensores={`${online}/${rows.length}`}
+        updatedAt={telemetry?.checkedAt}
+        label="Registros de MySQL"
+      />
       <div className="mon-action-row">
         <button onClick={onSensor} type="button">
           Ver sensor de temperatura

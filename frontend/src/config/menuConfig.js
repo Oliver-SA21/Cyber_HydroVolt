@@ -63,23 +63,31 @@ const MENUS = {
   },
 };
 
+// Se muestran solo las páginas que ya existen en el proyecto.
+// "Usuarios y roles" queda reservado para cuando creemos esa vista.
 export const menuConfig = {
-  [ROLES.ADMIN]: Object.values(MENUS),
-
-  [ROLES.ANALISTA]: Object.values(MENUS) /*[
-    MENUS.dashboard,
-    MENUS.monitoreo,
-    MENUS.ciberseguridad,
-    MENUS.ia,
-    MENUS.alertas,
-    MENUS.reportes,
-]*/,
-
-  [ROLES.OPERADOR]: Object.values(MENUS) /*[
+  [ROLES.ADMIN]: [
     MENUS.dashboard,
-    MENUS.monitoreo,
-    MENUS.alertas,
-]*/,
+    MENUS.monitoreo,
+    MENUS.ciberseguridad,
+    MENUS.ia,
+    MENUS.alertas,
+    MENUS.reportes,
+  ],
+
+  [ROLES.ANALISTA]: [
+    MENUS.dashboard,
+    MENUS.monitoreo,
+    MENUS.ia,
+    MENUS.alertas,
+    MENUS.reportes,
+  ],
+
+  [ROLES.OPERADOR]: [
+    MENUS.dashboard,
+    MENUS.monitoreo,
+    MENUS.alertas,
+  ],
 };
 
 export function obtenerMenuPorRol(rol) {
