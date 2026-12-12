@@ -1,11 +1,10 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Title,
   Stats,
   Panel,
   Pill,
   BarChart,
-  exampleLogs,
   logTone,
   activar,
 } from "./Elementos.jsx";
@@ -16,16 +15,30 @@ import UsuariosRoles from "./UsuariosRoles.jsx";
 import IntegridadMensajes from "./IntegridadMensajes.jsx";
 import "./Ciberseguridad.css";
 
-const incidents = [
-  ["Múltiples logins fallidos", "Alta"],
-  ["Pérdida de señal sensor 4", "Media"],
-  ["Mensaje MQTT alterado", "Alta"],
-  ["Tráfico fuera de horario", "Baja"],
-];
+const resultLabel = { success: "Exitoso", failed: "Fallido", blocked: "Bloqueado" };
+const formatHour = (date) => date ? date.slice(11, 16) : "—";
+const EMPTY = { failed24h: 0, suspiciousIps: 0, accesses: [], suspiciousActivity: [] };
+
 export default function Ciberseguridad({ onNavigate }) {
   const [view, setView] = useState("principal");
   const [ip, setIp] = useState("192.168.1.45");
   const [notice, setNotice] = useState("");
+  const [summary, setSummary] = useState(EMPTY);
+  const [fetchError, setFetchError] = useState("");
+  useEffect(() => {
+    let active = true;
+    async function refresh() {
+      try {
+        const response = await fetch("/api/ciberseguridad/resumen", { credentials: "same-origin", cache: "no-store" });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || `No se pudo consultar Ciberseguridad (${response.status})`);
+        if (active) { setSummary(data); setFetchError(""); }
+      } catch (error) { if (active) setFetchError(error.message); }
+    }
+    refresh();
+    const interval = setInterval(refresh, 15000);
+    return () => { active = false; clearInterval(interval); };
+  }, []);
   const home = () => {
     setView("principal");
     setNotice("");
@@ -66,18 +79,19 @@ export default function Ciberseguridad({ onNavigate }) {
               items={[
                 {
                   label: "Accesos fallidos (24 h)",
-                  value: "18",
+                  value: fetchError ? "N/D" : summary.failed24h,
                   tone: "amber",
                 },
-                { label: "IPs sospechosas", value: "3", tone: "red" },
+                { label: "IPs sospechosas", value: fetchError ? "N/D" : summary.suspiciousIps, tone: "red" },
                 {
-                  label: "Sensores sin comunicación",
-                  value: "1",
+                  label: "Sensores sin comunicación (sin fuente)",
+                  value: "N/D",
                   tone: "amber",
                 },
-                { label: "Mensajes alterados", value: "2", tone: "red" },
+                { label: "Mensajes alterados (sin fuente)", value: "N/D", tone: "red" },
               ]}
             />
+            {fetchError && <p role="alert" className="cy-muted" style={{ color: "#c83239" }}>{fetchError}</p>}
             <div className="cy-cols cy-wide">
               <Panel
                 className="cy-flush"
@@ -101,7 +115,7 @@ export default function Ciberseguridad({ onNavigate }) {
                       </tr>
                     </thead>
                     <tbody>
-                      {exampleLogs.map((x) => (
+                      {(summary.accesses || []).map((x) => (
                         <tr
                           className="cy-row-click"
                           key={x.id}
@@ -109,14 +123,13 @@ export default function Ciberseguridad({ onNavigate }) {
                           onClick={() => openIp(x.ip)}
                           onKeyDown={activar(() => openIp(x.ip))}
                         >
-                          <td>{x.time}</td>
-                          <td>{x.user}</td>
+                          <td>{formatHour(x.occurred_at)}</td>
+                          <td>{x.username}</td>
                           <td>{x.ip}</td>
-                          <td>
-                            <Pill tone={logTone(x.result)}>{x.result}</Pill>
-                          </td>
+                          <td><Pill tone={logTone(resultLabel[x.result] || "Fallido")}>{resultLabel[x.result] || x.result}</Pill></td>
                         </tr>
                       ))}
+                      {!summary.accesses?.length && <tr><td colSpan="4">Sin accesos registrados</td></tr>}
                     </tbody>
                   </table>
                 </div>
@@ -128,41 +141,21 @@ export default function Ciberseguridad({ onNavigate }) {
                       className="cy-text-btn"
                       onClick={() => setView("trafico")}
                     >
-                      Tráfico de red industrial (paq./min) ›
+                      Tráfico de red industrial (simulación) ›
                     </button>
                   }
                 >
                   <BarChart umbral={60} />
+                  <p className="cy-muted">Gráfica de demostración: aún no hay fuente de paquetes de red en MySQL.</p>
                 </Panel>
                 <Panel title="Actividad sospechosa">
-                  {incidents.map(([label, level]) => (
-                    <div className="cy-activity" key={label}>
-                      <button
-                        onClick={() =>
-                          label.includes("logins")
-                            ? setView("accesos")
-                            : label.includes("MQTT")
-                              ? setView("integridad")
-                              : label.includes("señal")
-                                ? onNavigate?.("Monitoreo")
-                                : setView("trafico")
-                        }
-                      >
-                        {label}
-                      </button>
-                      <Pill
-                        tone={
-                          level === "Alta"
-                            ? "red"
-                            : level === "Media"
-                              ? "amber"
-                              : "neutral"
-                        }
-                      >
-                        {level}
-                      </Pill>
+                  {(summary.suspiciousActivity || []).map(({ ip: address, failures }) => (
+                    <div className="cy-activity" key={address}>
+                      <button onClick={() => openIp(address)}>IP {address} · {failures} intentos fallidos</button>
+                      <Pill tone="red">Alta</Pill>
                     </div>
                   ))}
+                  {!summary.suspiciousActivity?.length && <p className="cy-muted">Sin IPs con 5 o más intentos fallidos en las últimas 24 h.</p>}
                 </Panel>
               </div>
             </div>

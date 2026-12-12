@@ -2,7 +2,9 @@ import express from "express";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import authRouter from "./routes/auth.routes.js";
+import ciberResumenRouter from "./routes/ciber-resumen.routes.js";
 import usuariosRouter from "./routes/usuarios.routes.js";
+import accesosRouter from "./routes/accesos.routes.js";
 import monitoreoRouter from "./routes/monitoreo.routes.js";
 import { comprobarBaseDatos } from "./config/database.js";
 
@@ -33,6 +35,8 @@ app.get("/api/health", async (_req, res) => {
 });
 
 app.use("/api/auth", authRouter);
+app.use("/api/ciberseguridad", ciberResumenRouter);
+app.use("/api/accesos", accesosRouter);
 app.use("/api/monitoreo", monitoreoRouter);
 app.use("/api/usuarios", usuariosRouter);
 app.use((_req, res) => res.status(404).json({ error: "Ruta no encontrada." }));
