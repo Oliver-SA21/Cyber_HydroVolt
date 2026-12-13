@@ -24,7 +24,7 @@ function SignalBars({ intermittent }) {
     </div>
   );
 }
-export default function EstadoSensores({ onBack, onSensor, telemetry }) {
+export default function EstadoSensores({ onBack, telemetry }) {
   const rows = telemetry?.rows || [];
   const datos = rows.map((r) => ({
     id: r.sensor_name,
@@ -33,7 +33,6 @@ export default function EstadoSensores({ onBack, onSensor, telemetry }) {
       ? new Date(r.captured_at).toLocaleString("es-MX")
       : "Sin lecturas",
     status: r.measured_value == null ? "Sin datos" : "Registrado",
-    code: r.sensor_code,
   }));
   const online = rows.filter((r) => r.measured_value != null).length;
   return (
@@ -91,55 +90,21 @@ export default function EstadoSensores({ onBack, onSensor, telemetry }) {
               </tr>
             </thead>
             <tbody>
-              {datos.map((s) => {
-                const abre = s.code === "S-TEMP-T1";
-                return (
-                  <tr
-                    key={s.id}
-                    className={abre ? "clickable" : undefined}
-                    tabIndex={abre ? 0 : undefined}
-                    onClick={abre ? onSensor : undefined}
-                    onKeyDown={
-                      abre
-                        ? (e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              onSensor();
-                            }
-                          }
-                        : undefined
-                    }
-                  >
-                    <td>
-                      {s.id}
-                      {abre && (
-                        <span
-                          style={{
-                            color: "#1269d0",
-                            marginLeft: 8,
-                            fontSize: 13,
-                            fontWeight: 700,
-                          }}
-                        >
-                          Ver detalle ›
-                        </span>
-                      )}
-                    </td>
-                    <td>{s.location}</td>
-                    <td>{s.read}</td>
-                    <td>
-                      <SignalBars intermittent={s.status !== "Registrado"} />
-                    </td>
-                    <td>
-                      <Status
-                        tone={s.status === "Registrado" ? "normal" : "variable"}
-                      >
-                        {s.status}
-                      </Status>
-                    </td>
-                  </tr>
-                );
-              })}
+              {datos.map((s) => (
+                <tr key={s.id}>
+                  <td>{s.id}</td>
+                  <td>{s.location}</td>
+                  <td>{s.read}</td>
+                  <td>
+                    <SignalBars intermittent={s.status !== "Registrado"} />
+                  </td>
+                  <td>
+                    <Status tone={s.status === "Registrado" ? "normal" : "variable"}>
+                      {s.status}
+                    </Status>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
@@ -155,11 +120,6 @@ export default function EstadoSensores({ onBack, onSensor, telemetry }) {
         updatedAt={telemetry?.checkedAt}
         label="Registros de MySQL"
       />
-      <div className="mon-action-row">
-        <button onClick={onSensor} type="button">
-          Ver sensor de temperatura
-        </button>
-      </div>
     </section>
   );
 }

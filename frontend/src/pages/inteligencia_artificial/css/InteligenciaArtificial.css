@@ -5,7 +5,7 @@
   max-width:var(--ch-content-max-width,1600px);
   margin:0 auto;
   color:#102f55;
-  font-family:"Segoe UI",Arial,Helvetica,sans-serif;
+  font-family: inherit;
   font-size:16px;
  }
 
@@ -694,3 +694,234 @@
 .ia-root .ia-table td { line-height: 1.55; }
 .ia-root .ia-note, .ia-root .ia-muted { font-size: 14px; }
 @media (max-width: 700px) { .ia-root h1 { font-size: 29px; } }
+
+/* ==============================================================
+   IA · armonización con Ciberseguridad (12 dic 2026)
+   Cambios únicamente de presentación, alcance limitado a .ia-root
+   ============================================================== */
+.ia-root {
+  color: #132e50;
+  font-size: 16px;
+  line-height: 1.5;
+  --ia-stroke: #e0e8f2;
+  --ia-shadow: 0 5px 17px rgba(21, 63, 111, .045);
+}
+.ia-root .ia-head {
+  align-items: center;
+  gap: 18px;
+  margin: 0 3px 22px;
+}
+.ia-root .ia-head-copy { display: flex; flex-direction: column; gap: 8px; }
+.ia-root .ia-head h1 {
+  color: #112e50;
+  font-size: var(--ch-title-size, 38px);
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -.65px;
+}
+.ia-root .ia-head-extra {
+  display: inline-flex;
+  align-items: center;
+  color: #4a6b91;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 14px;
+  border: 1px solid var(--ia-stroke);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: var(--ia-shadow);
+}
+.ia-root .ia-muted { color: #607894; font-size: 14px; }
+.ia-root .ia-note {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  margin: 0 0 20px;
+  padding: 12px 15px;
+  color: #496885;
+  font-size: 14px;
+  border-left: 3px solid #347fd1;
+  background: #edf5ff;
+  border-radius: 8px;
+  line-height: 1.5;
+}
+.ia-root .ia-metrics { gap: 15px; margin-bottom: 20px; }
+.ia-root .ia-metric {
+  min-height: 112px;
+  gap: 11px;
+  padding: 18px 19px;
+  background: #fff;
+  border: 1px solid var(--ia-stroke);
+  border-radius: 15px;
+  box-shadow: var(--ia-shadow);
+}
+.ia-root .ia-metric::after {
+  width: 155px;
+  height: 83px;
+  right: -35px;
+  bottom: -55px;
+  background: #e6f2ff;
+  opacity: .75;
+}
+/* El cuadrito decorativo anterior daba la apariencia de un icono vacío. */
+.ia-root .ia-metric::before { content: none; }
+.ia-root .ia-metric span {
+  padding: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: #61738b;
+}
+.ia-root .ia-metric strong {
+  font-size: 32px;
+  line-height: 1.18;
+  font-weight: 800;
+  color: #142f50;
+}
+.ia-root .ia-box {
+  padding: 21px 22px;
+  background: #fff;
+  border: 1px solid var(--ia-stroke);
+  border-radius: 15px;
+  box-shadow: var(--ia-shadow);
+}
+.ia-root .ia-box-no-pad, .ia-root .ia-model-summary { padding: 0; overflow: hidden; }
+.ia-root .ia-box-no-pad h2 { margin: 21px 22px 14px; }
+.ia-root .ia-box h2 {
+  font-size: 19px;
+  font-weight: 750;
+  color: #123358;
+  margin-bottom: 17px;
+}
+.ia-root .ia-two { gap: 16px; margin-bottom: 20px; }
+.ia-root .ia-overview { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: start; }
+.ia-root .ia-table { font-size: 15px; }
+.ia-root .ia-table th {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #58718f;
+  background: #f0f6fc;
+  padding: 13px 17px;
+  border-bottom: 1px solid #dce7f3;
+}
+.ia-root .ia-table td {
+  padding: 15px 17px;
+  line-height: 1.5;
+  font-size: 15px;
+  color: #263f5d;
+  border-bottom: 1px solid #e9eef6;
+}
+.ia-root .ia-table tr.highlight { background: #eef6fe; }
+.ia-root .ia-table tr.highlight td:first-child { box-shadow: inset 3px 0 #2479d8; }
+.ia-root .ia-inline-link { font-size: 14px; font-weight: 700; color: #1666bd; white-space: nowrap; }
+.ia-root .ia-tag { border-radius: 9px; min-width: 77px; font-size: 13px; padding: 6px 11px; }
+.ia-root .ia-button, .ia-root .ia-tabs button {
+  font-size: 14px;
+  font-weight: 650;
+  min-height: 43px;
+  border-radius: 9px;
+}
+.ia-root .ia-button { padding: 11px 16px; }
+.ia-root .ia-button.primary, .ia-root .ia-submit {
+  color: white;
+  background: #1767c4;
+  border-color: #1767c4;
+  box-shadow: 0 3px 9px rgba(20, 92, 178, .12);
+}
+.ia-root .ia-legend { font-size: 14px; color: #6d8099; }
+.ia-root .ia-bars { gap: 15px; }
+.ia-root .ia-bar { border-radius: 5px 5px 0 0; }
+.ia-root .ia-form-grid label, .ia-root .ia-wide-label { font-size: 14px; }
+.ia-root .ia-form-grid input, .ia-root .ia-form-grid select { min-height: 43px; }
+.ia-root .ia-matrix-cell { font-weight: 750; }
+.ia-root .ia-bread { color: #1767bc; font-weight: 650; }
+@media(max-width: 1150px) {
+  .ia-root .ia-overview { grid-template-columns: 1fr; }
+}
+@media(max-width: 700px) {
+  .ia-root .ia-head { align-items: flex-start; }
+  .ia-root .ia-head h1 { font-size: 29px; }
+  .ia-root .ia-metrics { gap: 10px; }
+  .ia-root .ia-metric { min-height: 100px; padding: 14px; }
+  .ia-root .ia-metric span { font-size: 13px; }
+  .ia-root .ia-metric strong { font-size: 26px; }
+  .ia-root .ia-box { padding: 16px; }
+  .ia-root .ia-box-no-pad, .ia-root .ia-model-summary { padding: 0; }
+  .ia-root .ia-table th, .ia-root .ia-table td { font-size: 13px; padding: 12px; }
+}
+
+
+/* ================================================================
+   Cyber-HydroVolt · IA · tipografía compatible con Ciberseguridad
+   Hereda la tipografía del Layout; no altera componentes ni lógica.
+   ================================================================ */
+.ia-root {
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.45;
+  color: #17335b;
+}
+.ia-root button, .ia-root input, .ia-root select, .ia-root textarea,
+.ia-root table { font-family: inherit; }
+.ia-root .ia-head h1 {
+  font-family: inherit;
+  font-size: 36px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -1.1px;
+  color: #112b50;
+}
+.ia-root .ia-head-extra {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.ia-root .ia-note {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: 0;
+}
+.ia-root .ia-metric {
+  padding: 18px 17px;
+  min-height: 89px;
+  gap: 7px;
+}
+.ia-root .ia-metric span {
+  font-size: 14px;
+  font-weight: 400;
+  color: #637a9a;
+}
+.ia-root .ia-metric strong {
+  font-size: 29px;
+  font-weight: 800;
+  color: #17335b;
+}
+.ia-root .ia-box h2 {
+  font-size: 19px;
+  font-weight: 750;
+  color: #12365f;
+}
+.ia-root .ia-table th {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #587198;
+}
+.ia-root .ia-table td {
+  font-size: 14px;
+  font-weight: 400;
+  color: #17335b;
+  line-height: 1.5;
+}
+.ia-root .ia-inline-link {font-size: 14px; font-weight: 700;}
+.ia-root .ia-legend, .ia-root .ia-muted {font-size: 14px; font-weight: 400;}
+.ia-root .ia-button, .ia-root .ia-tabs button {font-size: 14px; font-weight: 600;}
+.ia-root .ia-metrics {gap: 16px;}
+@media (max-width: 700px) {
+  .ia-root .ia-head h1 {font-size: 28px;}
+  .ia-root .ia-metric strong {font-size: 26px;}
+  .ia-root .ia-table th, .ia-root .ia-table td {font-size: 13px;}
+}

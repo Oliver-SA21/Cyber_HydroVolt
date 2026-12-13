@@ -2,6 +2,7 @@ import { Router } from "express";
 import argon2 from "argon2";
 import { rateLimit } from "express-rate-limit";
 import { db } from "../config/database.js";
+import { intentarRegistrarAcceso } from "../services/accessLog.js";
 import {
   autenticarSesion,
   enviarCookie,
@@ -16,7 +17,10 @@ const limiter = rateLimit({
   limit: 10,
   standardHeaders: "draft-8",
   legacyHeaders: false,
-  message: { error: "Demasiados intentos. Intenta nuevamente más tarde." },
+  handler: async (req, res) => {
+    await intentarRegistrarAcceso(req, { username: req.body?.identificador, result: "blocked", reason: "rate_limited" });
+    res.status(429).json({ error: "Demasiados intentos. Intenta nuevamente más tarde." });
+  },
 });
 
 router.post("/login", limiter, async (req, res, next) => {
@@ -44,9 +48,13 @@ router.post("/login", limiter, async (req, res, next) => {
     // No diferenciamos si el usuario existe o si la clave es incorrecta.
     const user = usuarios[0];
     const ok = user ? await argon2.verify(user.password_hash, password) : false;
-    if (!ok) return res.status(401).json({ error: "Usuario, correo o contraseña incorrectos." });
+    if (!ok) {
+      await intentarRegistrarAcceso(req, { username: identificador, result: "failed", reason: "invalid_credentials" });
+      return res.status(401).json({ error: "Usuario, correo o contraseña incorrectos." });
+    }
 
     await db.execute("UPDATE tb_users SET last_login_at = NOW(3) WHERE user_id = ?", [user.user_id]);
+    await intentarRegistrarAcceso(req, { userId: user.user_id, username: user.username, result: "success" });
     enviarCookie(res, user.user_id);
     return res.json({ usuario: usuarioPublico(user) });
   } catch (error) {
