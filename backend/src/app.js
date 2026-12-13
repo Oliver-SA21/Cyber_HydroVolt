@@ -1,6 +1,7 @@
 import express from "express";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
+import iaRouter from "./routes/ia.routes.js";
 import authRouter from "./routes/auth.routes.js";
 import ciberResumenRouter from "./routes/ciber-resumen.routes.js";
 import usuariosRouter from "./routes/usuarios.routes.js";
@@ -36,6 +37,7 @@ app.get("/api/health", async (_req, res) => {
 
 app.use("/api/auth", authRouter);
 app.use("/api/ciberseguridad", ciberResumenRouter);
+app.use("/api/ia", iaRouter);
 app.use("/api/accesos", accesosRouter);
 app.use("/api/monitoreo", monitoreoRouter);
 app.use("/api/usuarios", usuariosRouter);

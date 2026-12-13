@@ -1,7 +1,8 @@
 import './css/InteligenciaArtificial.css';
 
 import React,{useState} from 'react';
-import { MODELOS,REGISTROS,Titulo,Caja,Tabla,Etiqueta,Boton,Metricas } from './ElementosIA.jsx';
+import {useIaApi,iaRequest} from './useIaApi.js';
+import {Titulo,Caja,Tabla,Etiqueta,Boton,Metricas } from './ElementosIA.jsx';
 import SimularLectura from './SimularLectura.jsx';
 import { useSimulacion } from '../../context/SimulacionContext.jsx';
 import DetalleModelo from './DetalleModelo.jsx';
@@ -11,12 +12,15 @@ import DetalleClasificacion from './DetalleClasificacion.jsx';
 import DatosEntrenamiento from './DatosEntrenamiento.jsx';
 
 export default function InteligenciaArtificial({onNavigate}){
- const {lecturas,abrirAlerta}=useSimulacion();
- const cuenta=(c)=>String(lecturas.filter(r=>r.clase===c).length);
+ const {abrirAlerta}=useSimulacion();
+ const {resumen,modelos,error,cargando,recargar}=useIaApi();
+ const lecturas=resumen?.lecturas || [];
+ const conteos=resumen?.conteos || {total:0,normales:0,anomalias:0,ataques:0};
+ const modelosVista=modelos.map(m=>({...m,precision:m.precision??0,recall:m.recall??0,f1:m.f1??0}));
  const [vista,setVista]=useState('resumen');
  const [modelo,setModelo]=useState('Red neuronal');
  const [activo,setActivo]=useState('Red neuronal');
- const [registro,setRegistro]=useState(REGISTROS[0]);
+ const [registro,setRegistro]=useState(null);
  const [mensaje,setMensaje]=useState('');
 
  const regresar=()=>{
@@ -41,14 +45,16 @@ export default function InteligenciaArtificial({onNavigate}){
   </Titulo>
 
   <p className="ia-muted ia-note">
-   Valores de ejemplo; reemplazarlos cuando existan resultados reales.
+   Fase 1 · Clasificaciones simuladas almacenadas en MySQL. Las métricas de los modelos son ilustrativas, no provienen de entrenamientos reales.
   </p>
 
+  {error && <p className="ia-error" role="alert">Error al consultar MySQL: {error}</p>}
+  {cargando && <p className="ia-muted">Consultando las tablas de IA...</p>}
   <Metricas items={[
-   {label:'Lecturas clasificadas',value:String(lecturas.length)},
-   {label:'Normales',value:cuenta('Normal')},
-   {label:'Anómalas',value:cuenta('Anómalo'),color:'#93550c'},
-   {label:'Ataques',value:cuenta('Ataque'),color:'#b82e2e'}
+   {label:'Lecturas clasificadas',value:String(conteos.total)},
+   {label:'Normales',value:String(conteos.normales)},
+   {label:'Anómalas',value:String(conteos.anomalias),color:'#93550c'},
+   {label:'Ataques',value:String(conteos.ataques),color:'#b82e2e'}
   ]}/>
 
   <Caja className="ia-model-summary">
@@ -60,16 +66,16 @@ export default function InteligenciaArtificial({onNavigate}){
     'Tiempo de entrenamiento',
     ''
    ]}>
-    {MODELOS.map(m=>
+    {modelosVista.map(m=>
      <tr
-      className={m.nombre==='Red neuronal'?'highlight clickable':'clickable'}
+      className={m.nombre===activo?'highlight clickable':'clickable'}
       key={m.nombre}
       onClick={()=>abrir('modelo',m.nombre)}
      >
       <td>{m.nombre}</td>
-      <td>{m.precision.toFixed(2)}</td>
-      <td>{m.recall.toFixed(2)}</td>
-      <td>{m.f1.toFixed(2)}</td>
+      <td>{m.origenMetricas === "illustrative" ? `${m.precision.toFixed(2)}*` : m.precision.toFixed(2)}</td>
+      <td>{m.origenMetricas === "illustrative" ? `${m.recall.toFixed(2)}*` : m.recall.toFixed(2)}</td>
+      <td>{m.origenMetricas === "illustrative" ? `${m.f1.toFixed(2)}*` : m.f1.toFixed(2)}</td>
       <td>{m.tiempo}</td>
       <td>
        <button
@@ -80,13 +86,14 @@ export default function InteligenciaArtificial({onNavigate}){
          abrir('modelo',m.nombre);
         }}
        >
-        {m.nombre==='Red neuronal'?'Mejor F1 ›':'Ver ›'}
+        {m.nombre===activo?'Activo (demo) ›':'Ver ›'}
        </button>
       </td>
      </tr>
     )}
    </Tabla>
   </Caja>
+  <p className="ia-muted" style={{margin:"0 0 12px"}}>* Métricas ilustrativas del catálogo; no corresponden a entrenamiento ejecutado.</p>
 
   <div className="ia-two ia-overview">
 
@@ -106,7 +113,7 @@ export default function InteligenciaArtificial({onNavigate}){
      gap:12,
      padding:'20px 12px 0'
     }}>
-     {MODELOS.map((m,mi)=>
+     {modelosVista.map((m,mi)=>
       <button
        type="button"
        className="anim-nolift"
@@ -189,6 +196,7 @@ export default function InteligenciaArtificial({onNavigate}){
      )}
     </Tabla>
 
+    {!lecturas.length && <p className="ia-muted" style={{padding:'12px 24px'}}>Todavía no hay clasificaciones guardadas en MySQL. Usa «Simular lectura» para registrar la primera.</p>}
     <p className="ia-muted" style={{
      padding:'12px 24px 0',
      margin:0
@@ -228,6 +236,10 @@ export default function InteligenciaArtificial({onNavigate}){
 
   <SimularLectura
    modelo={activo}
+   onPersist={async r => {
+    const info=await iaRequest('/clasificar',{method:'POST',body:JSON.stringify({modelo:r.modelo,clase:r.clase,confianza:r.confianza,lectura:r.lectura,detalle:r.detalle,variables:r.detalle?.variables?.reduce((o,v)=>({...o,[v.clave]:v.valor}),{})||{sin_detalle:true}})});
+    await recargar();return info;
+   }}
    onBack={regresar}
    onDetalle={r=>{
     setRegistro(r);
@@ -243,6 +255,7 @@ export default function InteligenciaArtificial({onNavigate}){
 
   <DetalleModelo
    nombre={modelo}
+   modeloDatos={modelos.find(m=>m.nombre===modelo)}
    activo={activo}
    onBack={regresar}
    onMatrix={n=>abrir('matriz',n)}
@@ -265,6 +278,7 @@ export default function InteligenciaArtificial({onNavigate}){
  :vista==='entrenar'?
 
   <EntrenarModelo
+   onPersist={async cfg => iaRequest('/entrenamientos',{method:'POST',body:JSON.stringify({modelo:cfg.modelo,configuracion:cfg})})}
    modeloInicial={modelo}
    onBack={regresar}
    onDetails={n=>abrir('modelo',n)}

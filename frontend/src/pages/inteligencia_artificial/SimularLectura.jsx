@@ -6,7 +6,7 @@ import '../../styles/ia-simulador.css';
 
 const CAMPOS = [...VARIABLES, { ...ACCESOS, unidad: '' }];
 
-export default function SimularLectura({ modelo = 'Red neuronal', onBack, onDetalle, onAlerta }) {
+export default function SimularLectura({ modelo = 'Red neuronal', onBack, onDetalle, onAlerta, onPersist }) {
   const { agregarLectura, reiniciarLecturas } = useSimulacion();
   const [form, setForm] = useState({ ...EJEMPLOS.normal });
   const [error, setError] = useState('');
@@ -16,12 +16,20 @@ export default function SimularLectura({ modelo = 'Red neuronal', onBack, onDeta
 
   const cambiar = (k, v) => { setForm((f) => ({ ...f, [k]: v })); setError(''); setCampoError(''); };
   const cargar = (nombre) => { setForm({ ...EJEMPLOS[nombre] }); setError(''); setCampoError(''); };
-  const clasificar = (e) => {
+  const [guardando, setGuardando] = useState(false);
+  const clasificar = async (e) => {
     e.preventDefault();
     const r = validar(form);
     if (!r.ok) { setError(r.error); setCampoError(r.campo); return; }
-    setResultado(agregarLectura(r.valores, modelo));
+    const nuevo=agregarLectura(r.valores, modelo);
+    setResultado(nuevo);
     setAviso('');
+    if (onPersist) {
+      setGuardando(true);
+      try { await onPersist(nuevo); setAviso('Clasificación simulada guardada en MySQL.'); }
+      catch (err) { setAviso(`La clasificación quedó en esta sesión, pero NO se guardó en MySQL: ${err.message}`); }
+      finally { setGuardando(false); }
+    }
   };
   const restablecer = () => { reiniciarLecturas(); setResultado(null); setAviso('Lecturas y alertas restablecidas a los valores de ejemplo.'); };
 
@@ -49,7 +57,7 @@ export default function SimularLectura({ modelo = 'Red neuronal', onBack, onDeta
           {error && <p className="ia-error" role="alert">{error}</p>}
           <div className="ia-actions">
             <Boton onClick={() => cargar('normal')}>Restablecer valores</Boton>
-            <button type="submit" className="ia-submit">Clasificar lectura</button>
+            <button type="submit" className="ia-submit" disabled={guardando}>{guardando?"Guardando...":"Clasificar lectura"}</button>
           </div>
           <p className="ia-muted">Clasificación simulada con reglas sencillas y el modelo activo ({modelo}); no usa un modelo entrenado real.</p>
         </form>
@@ -72,7 +80,7 @@ export default function SimularLectura({ modelo = 'Red neuronal', onBack, onDeta
               <div className="ia-result" key={v.clave}><span>{v.nombre}: {v.valor}{v.unidad ? ' ' + v.unidad : ''}</span><Etiqueta text={v.estado} /></div>
             ))}
             <div className="ia-result"><span>Accesos fallidos: {resultado.detalle.accesos}</span><Etiqueta text={resultado.detalle.accesos >= 5 ? 'Alto' : 'Normal'} /></div>
-            <p className="ia-notice">Agregada a «Clasificación reciente».</p>
+            <p className="ia-notice">Resultado del simulador: verifica arriba si se guardó en MySQL.</p>
             {resultado.alertaId
               ? <p className="ia-notice" style={{ background: '#fff0da', color: '#93550c' }}>Se generó la alerta {resultado.alertaId} (riesgo {resultado.alertaRiesgo}) en Centro de alertas.</p>
               : <p className="ia-muted">Lectura normal: no se generó alerta.</p>}
